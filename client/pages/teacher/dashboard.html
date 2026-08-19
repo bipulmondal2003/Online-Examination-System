@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Teacher Dashboard — OES</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>:root{--accent:var(--teacher);}</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background:linear-gradient(135deg,#059669,#064e3b)">🎓</div>
+      <div><div class="logo-text">ExamPortal</div><div class="logo-sub">Teacher Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-section">Exam Management</div>
+      <div class="nav-item" data-page="exams" onclick="goPage('exams')"><span class="nav-icon">📋</span>My Exams</div>
+      <div class="nav-item" data-page="questions" onclick="goPage('questions')"><span class="nav-icon">❓</span>Question Bank</div>
+      <div class="nav-section">Results</div>
+      <div class="nav-item" data-page="results" onclick="goPage('results')"><span class="nav-icon">📊</span>View Results</div>
+      
+      
+      
+      
+      <!-- <div class="nav-item" data-page="evaluate" onclick="goPage('evaluate')"><span class="nav-icon">✏️</span>Evaluate<span class="nav-badge hidden" id="eval-badge">0</span></div> -->
+      <div class="nav-item" data-page="leaderboard" onclick="goPage('leaderboard')"><span class="nav-icon">🏆</span>Leaderboard</div>
+      <div class="nav-section">Account</div>
+      <!-- <div class="nav-item" data-page="profile" onclick="goPage('profile')"><span class="nav-icon">👤</span>Profile</div> -->
+      <div class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span>Logout</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" style="background:linear-gradient(135deg,#059669,#064e3b)" id="av">T</div>
+        <div><div class="user-card-name" id="un">Teacher</div><div class="user-card-role">Teacher</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay hidden" id="overlay" onclick="toggleSidebar()"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="flex-c g-2">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="ptitle">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-teacher btn-sm" id="topbar-cta" onclick="openModal('exam-modal')">+ New Exam</button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- ═══ DASHBOARD ════════════════════════════════════════════════════════ -->
+      <div id="page-dashboard">
+        <div class="grid-4 mb-3" id="stat-row"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📋 My Exams</span><button class="btn btn-ghost btn-sm" onclick="goPage('exams')">View All</button></div>
+            <div id="exam-widget"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📊 Recent Submissions</span></div>
+            <div id="recent-results-widget"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ MY EXAMS ═════════════════════════════════════════════════════════ -->
+      <div id="page-exams" class="hidden">
+        <div class="page-header">
+          <div><h2>My Exams</h2><p>Create and manage your exams</p></div>
+          <button class="btn btn-teacher" onclick="openModal('exam-modal')">+ New Exam</button>
+        </div>
+        <div class="exam-grid" id="exam-grid"></div>
+      </div>
+
+      <!-- ═══ QUESTION BANK ════════════════════════════════════════════════════ -->
+      <div id="page-questions" class="hidden">
+        <div class="page-header">
+          <div><h2>Question Bank</h2><p>Select an exam to manage questions</p></div>
+          <button class="btn btn-teacher" id="add-q-btn" onclick="openModal('question-modal')" style="display:none">+ Add Question</button>
+        </div>
+        <div class="flex-c g-2 mb-3" style="flex-wrap:wrap">
+          <div class="form-group" style="margin:0;min-width:260px">
+            <select class="form-control" id="q-exam-select" onchange="loadQuestions(this.value)">
+              <option value="">— Select Exam —</option>
+            </select>
+          </div>
+        </div>
+        <div id="q-list"></div>
+      </div>
+
+      <!-- ═══ RESULTS ══════════════════════════════════════════════════════════ -->
+      <div id="page-results" class="hidden">
+        <div class="page-header">
+          <div><h2>Student Results</h2></div>
+          <select class="form-control" style="width:240px" id="res-exam-select" onchange="loadResults(this.value)">
+            <option value="">— Select Exam —</option>
+          </select>
+        </div>
+        <div id="results-panel"></div>
+      </div>
+
+      <!-- ═══ EVALUATE ══════════════════════════════════════════════════════════ -->
+      <div id="page-evaluate" class="hidden">
+        <div class="page-header"><div><h2>Evaluate Descriptive Answers</h2><p>Grade student responses that need manual evaluation</p></div></div>
+        <div id="eval-list"><div class="spinner"></div></div>
+      </div>
+
+      <!-- ═══ LEADERBOARD ══════════════════════════════════════════════════════ -->
+      <div id="page-leaderboard" class="hidden">
+        <div class="page-header">
+          <div><h2>Leaderboard</h2></div>
+          <select class="form-control" style="width:240px" id="lb-exam-select" onchange="loadLeaderboard(this.value)">
+            <option value="">— Select Exam —</option>
+          </select>
+        </div>
+        <div id="lb-panel"></div>
+      </div>
+
+      <!-- ═══ PROFILE ══════════════════════════════════════════════════════════ -->
+      <div id="page-profile" class="hidden">
+        <div class="page-header"><div><h2>My Profile</h2></div></div>
+        <div class="card" style="max-width:580px" id="profile-card"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── Exam Modal ─────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="exam-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><h3 id="em-title">Create New Exam</h3><button class="modal-close" onclick="closeModal('exam-modal')">×</button></div>
+    <div class="modal-body">
+      <div id="em-alert"></div>
+      <div class="grid-2">
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Exam Title *</label><input type="text" id="em-name" class="form-control" placeholder="e.g. Midterm Mathematics"/></div>
+        <div class="form-group"><label class="form-label">Subject</label><input type="text" id="em-subject" class="form-control" placeholder="e.g. Mathematics"/></div>
+        <div class="form-group"><label class="form-label">Duration (minutes) *</label><input type="number" id="em-duration" class="form-control" value="60" min="1"/></div>
+        <div class="form-group"><label class="form-label">Passing Marks</label><input type="number" id="em-pass" class="form-control" value="0" min="0"/></div>
+        <div class="form-group"><label class="form-label">Schedule Date/Time</label><input type="datetime-local" id="em-sched" class="form-control"/></div>
+        <div class="form-group"><label class="form-label">End Date/Time</label><input type="datetime-local" id="em-ends" class="form-control"/></div>
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Description</label><textarea id="em-desc" class="form-control" rows="2" placeholder="Optional..."></textarea></div>
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Instructions for Students</label><textarea id="em-inst" class="form-control" rows="2" placeholder="e.g. No calculators allowed..."></textarea></div>
+        <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
+          <input type="checkbox" id="em-random" style="accent-color:var(--teacher);width:16px;height:16px"/>
+          <label for="em-random" class="form-label" style="margin:0;cursor:pointer">Randomize Questions</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
+          <input type="checkbox" id="em-negative" style="accent-color:var(--teacher);width:16px;height:16px"/>
+          <label for="em-negative" class="form-label" style="margin:0;cursor:pointer">Enable Negative Marking</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('exam-modal')">Cancel</button>
+      <button class="btn btn-teacher" id="em-save" onclick="saveExam()">Create Exam</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Question Modal ─────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="question-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><h3 id="qm-title">Add Question</h3><button class="modal-close" onclick="closeModal('question-modal')">×</button></div>
+    <div class="modal-body">
+      <div id="qm-alert"></div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Question Type</label>
+          <select id="qm-type" class="form-control" onchange="onQType(this.value)">
+            <option value="mcq">Multiple Choice (MCQ)</option>
+            <option value="truefalse">True / False</option>
+            <option value="descriptive">Descriptive</option>
+            <option value="fillblank">Fill in the Blank</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Difficulty</label>
+          <select id="qm-diff" class="form-control"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Question Text *</label>
+          <textarea id="qm-text" class="form-control" rows="3" placeholder="Enter the question..."></textarea>
+        </div>
+      </div>
+      <!-- MCQ options -->
+      <div id="mcq-section">
+        <label class="form-label">Answer Options</label>
+        <div class="grid-2" style="margin-bottom:.75rem">
+          <div><span style="font-size:.75rem;color:var(--gray)">A.</span><input type="text" id="opt-a" class="form-control" placeholder="Option A"/></div>
+          <div><span style="font-size:.75rem;color:var(--gray)">B.</span><input type="text" id="opt-b" class="form-control" placeholder="Option B"/></div>
+          <div><span style="font-size:.75rem;color:var(--gray)">C.</span><input type="text" id="opt-c" class="form-control" placeholder="Option C (optional)"/></div>
+          <div><span style="font-size:.75rem;color:var(--gray)">D.</span><input type="text" id="opt-d" class="form-control" placeholder="Option D (optional)"/></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correct Answer</label>
+          <select id="qm-correct-mcq" class="form-control"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+        </div>
+      </div>
+      <!-- T/F options -->
+      <div id="tf-section" class="hidden">
+        <div class="form-group"><label class="form-label">Correct Answer</label>
+          <select id="qm-correct-tf" class="form-control"><option value="A">True</option><option value="B">False</option></select>
+        </div>
+      </div>
+      <!-- Fillblank -->
+      <div id="fill-section" class="hidden">
+        <div class="form-group"><label class="form-label">Correct Answer (exact text)</label><input type="text" id="qm-correct-fill" class="form-control" placeholder="The exact answer"/></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Marks *</label><input type="number" id="qm-marks" class="form-control" value="1" min="1"/></div>
+        <div class="form-group"><label class="form-label">Negative Marks</label><input type="number" id="qm-neg" class="form-control" value="0" min="0" step="0.25"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Explanation (shown after exam)</label><textarea id="qm-explain" class="form-control" rows="2" placeholder="Optional..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('question-modal')">Cancel</button>
+      <button class="btn btn-secondary" onclick="saveQAndAnother()">Save & Add Another</button>
+      <button class="btn btn-teacher" id="qm-save" onclick="saveQuestion(true)">Save Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Evaluate Modal ─────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="eval-modal">
+  <div class="modal modal-xl">
+    <div class="modal-header"><h3>Grade Descriptive Answers</h3><button class="modal-close" onclick="closeModal('eval-modal')">×</button></div>
+    <div class="modal-body" id="eval-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('eval-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+if (!guard('teacher')) { /* handled */ }
+const user = Auth.user();
+el('av').textContent = initials(user?.name);
+el('un').textContent = user?.name || 'Teacher';
+
+let myExams = [], editExamId = null, activeQExamId = null, editQId = null;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await loadDashboard();
+  await loadMyExams();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const res = await GET('/teacher/dashboard');
+  if (!res?.success) return;
+  const s = res.stats;
+
+  html('stat-row', `
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.totalExams}</div><div class="stat-label">Total Exams</div></div><div class="stat-icon" style="background:#d1fae5">📋</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.totalAttempts}</div><div class="stat-label">Total Attempts</div></div><div class="stat-icon" style="background:#ede9fe">📝</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.avgScore}%</div><div class="stat-label">Avg. Score</div></div><div class="stat-icon" style="background:#fef3c7">📈</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value text-warning">${s.pendingEvals}</div><div class="stat-label">Pending Evals</div></div><div class="stat-icon" style="background:#fee2e2">⏳</div></div></div>
+  `);
+
+  if (s.pendingEvals > 0) { el('eval-badge').classList.remove('hidden'); el('eval-badge').textContent = s.pendingEvals; }
+
+  const examRes = await GET('/teacher/exams');
+  const exams   = examRes?.exams?.slice(0,4) || [];
+  html('exam-widget', exams.length ? exams.map(e => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-weight:600;font-size:.85rem">${e.title}</div><div class="text-sm text-muted">${e.questionCount||0} Qs · ${e.duration}min · ${e.attemptCount||0} attempts</div></div>
+      ${statusBadge(e.status)}
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1rem"><p>No exams yet</p></div>`);
+
+  const recents = res.recentResults || [];
+  html('recent-results-widget', recents.length ? recents.map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-weight:600;font-size:.85rem">${r.userId?.name||'—'}</div><div class="text-sm text-muted">${r.examId?.title||''} · ${timeAgo(r.submittedAt)}</div></div>
+      <div class="flex-c g-1"><strong>${r.percentage}%</strong>${passBadge(r.isPassed)}</div>
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1rem"><p>No submissions yet</p></div>`);
+}
+
+// ── Exams ─────────────────────────────────────────────────────────────────────
+async function loadMyExams() {
+  const res = await GET('/teacher/exams');
+  if (!res?.success) return;
+  myExams = res.exams;
+
+  // Populate selects
+  const opts = `<option value="">— Select Exam —</option>` + myExams.map(e => `<option value="${e._id}">${e.title}</option>`).join('');
+  ['q-exam-select','res-exam-select','lb-exam-select'].forEach(id => { const e = el(id); if (e) e.innerHTML = opts; });
+
+  renderExamGrid(myExams);
+}
+
+function renderExamGrid(exams) {
+  const g = el('exam-grid');
+  if (!exams.length) { empty('exam-grid', '📋', 'No exams yet', 'Click "+ New Exam" to create your first exam.'); return; }
+  g.innerHTML = exams.map(e => `
+    <div class="exam-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem">
+        <div>
+          <div class="exam-card-title">${e.title}</div>
+          <div class="exam-card-sub">${e.subject||'General'}</div>
+        </div>
+        ${statusBadge(e.status)}
+      </div>
+      <p class="text-sm" style="margin:.5rem 0">${e.description||'No description'}</p>
+      <div class="exam-meta">
+        <span>⏱️ ${e.duration}min</span>
+        <span>❓ ${e.questionCount||0} Qs</span>
+        <span>🎯 ${e.totalMarks||0} Marks</span>
+        <span>👥 ${e.attemptCount||0} Attempts</span>
+      </div>
+      <div class="exam-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openEditExam('${e._id}')">✏️ Edit</button>
+        <button class="btn btn-secondary btn-sm" onclick="openQBank('${e._id}')">❓ Questions</button>
+        
+        
+       
+
+        
+
+        <button class="btn btn-ghost btn-sm" onclick="viewResults('${e._id}')">📊 Results</button>
+        <button class="btn btn-danger btn-sm" onclick="delExam('${e._id}','${e.title}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openCreateExam() { editExamId = null; clearExamForm(); el('em-title').textContent = 'Create New Exam'; el('em-save').textContent = 'Create Exam'; openModal('exam-modal'); }
+function clearExamForm() { ['em-name','em-subject','em-desc','em-inst'].forEach(id => setVal(id,'')); setVal('em-duration','60'); setVal('em-pass','0'); el('em-random').checked=false; el('em-negative').checked=false; html('em-alert',''); }
+
+async function openEditExam(id) {
+  const res = await GET(`/teacher/exams/${id}`);
+  if (!res?.success) return;
+  const e   = res.exam; editExamId = id;
+  el('em-title').textContent = 'Edit Exam'; el('em-save').textContent = 'Save Changes';
+  setVal('em-name', e.title); setVal('em-subject', e.subject||''); setVal('em-duration', e.duration);
+  setVal('em-pass', e.passingMarks||0); setVal('em-desc', e.description||''); setVal('em-inst', e.instructions||'');
+  el('em-random').checked   = e.settings?.randomizeQuestions||false;
+  el('em-negative').checked = e.settings?.negativeMarking||false;
+  if (e.scheduledAt) setVal('em-sched', new Date(e.scheduledAt).toISOString().slice(0,16));
+  if (e.endsAt)      setVal('em-ends',  new Date(e.endsAt).toISOString().slice(0,16));
+  html('em-alert',''); openModal('exam-modal');
+}
+
+async function saveExam() {
+  const title = val('em-name'), dur = val('em-duration');
+  if (!title || !dur) { html('em-alert','<div class="alert alert-danger">Title and duration are required.</div>'); return; }
+  const payload = {
+    title, subject: val('em-subject'), duration: parseInt(dur),
+    passingMarks: parseInt(val('em-pass'))||0,
+    description: val('em-desc'), instructions: val('em-inst'),
+    scheduledAt: val('em-sched')||null, endsAt: val('em-ends')||null,
+    settings: { randomizeQuestions: el('em-random').checked, negativeMarking: el('em-negative').checked }
+  };
+  const btn = el('em-save'); btn.disabled = true;
+  const res = editExamId ? await PUT(`/teacher/exams/${editExamId}`, payload) : await POST('/teacher/exams', payload);
+  btn.disabled = false;
+  if (res?.success) { showToast(editExamId?'Exam updated!':'Exam created!','success'); closeModal('exam-modal'); loadMyExams(); loadDashboard(); }
+  else html('em-alert', `<div class="alert alert-danger">${res?.message||'Failed'}</div>`);
+}
+
+async function publishExam(id) {
+  const res = await POST(`/teacher/exams/${id}/publish`, {});
+  if (res?.success) { showToast(res.message,'success'); loadMyExams(); } else showToast(res?.message||'Failed','error');
+}
+async function delExam(id, title) {
+  if (!confirm(`Delete exam "${title}"? All questions and results will be removed.`)) return;
+  const res = await DELETE(`/teacher/exams/${id}`);
+  if (res?.success) { showToast('Exam deleted.','success'); loadMyExams(); loadDashboard(); } else showToast(res?.message||'Failed','error');
+}
+
+// ── Questions ─────────────────────────────────────────────────────────────────
+function openQBank(examId) { setVal('q-exam-select', examId); goPage('questions'); loadQuestions(examId); }
+
+async function loadQuestions(examId) {
+  if (!examId) { html('q-list',''); el('add-q-btn').style.display='none'; return; }
+  activeQExamId = examId;
+  el('add-q-btn').style.display = '';
+  spin('q-list');
+  const res = await GET(`/teacher/exams/${examId}/questions`);
+  if (!res?.success) { empty('q-list','❓','Failed to load'); return; }
+  if (!res.questions.length) { empty('q-list','❓','No questions','Click "+ Add Question" to add your first question.'); return; }
+
+  html('q-list', `<div class="card">
+    <div class="card-header"><span class="card-title">Questions (${res.questions.length})</span><button class="btn btn-teacher btn-sm" onclick="openModal('question-modal')">+ Add Question</button></div>
+    ${res.questions.map((q,i) => `
+      <div style="padding:1rem;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:.9rem">Q${i+1}. ${q.questionText}</div>
+            <div class="text-sm text-muted" style="margin-top:.2rem">
+              ${q.questionType.toUpperCase()} · ${q.marks} mark${q.marks>1?'s':''} · <span class="badge badge-${q.difficulty==='easy'?'success':q.difficulty==='hard'?'danger':'info'}">${q.difficulty}</span>
+              ${q.questionType!=='descriptive'?` · Correct: <strong>${q.correctAnswer}</strong>`:''}
+            </div>
+            ${q.options?.length ? `<div style="margin-top:.4rem;display:flex;flex-wrap:wrap;gap:.3rem">${q.options.map(o=>`<span style="font-size:.75rem;padding:.15rem .45rem;background:${o.label===q.correctAnswer?'#d1fae5':'var(--bg)'};border:1px solid ${o.label===q.correctAnswer?'var(--success)':'var(--border)'};border-radius:4px">${o.label}. ${o.text}</span>`).join('')}</div>` : ''}
+          </div>
+          <div class="flex-c g-1">
+            <button class="btn btn-ghost btn-sm" onclick="editQuestion('${q._id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="delQuestion('${q._id}')">🗑️</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+  </div>`);
+}
+
+function onQType(type) {
+  el('mcq-section').classList.toggle('hidden', type!=='mcq');
+  el('tf-section').classList.toggle('hidden', type!=='truefalse');
+  el('fill-section').classList.toggle('hidden', type!=='fillblank');
+}
+
+function openAddQuestion() {
+  if (!activeQExamId) { showToast('Select an exam first.','error'); return; }
+  editQId = null;
+  el('qm-title').textContent = 'Add Question'; el('qm-save').textContent = 'Save Question';
+  ['qm-text','qm-explain','opt-a','opt-b','opt-c','opt-d','qm-correct-fill'].forEach(id => setVal(id,''));
+  setVal('qm-marks','1'); setVal('qm-neg','0'); setVal('qm-type','mcq'); setVal('qm-diff','medium');
+  onQType('mcq'); html('qm-alert','');
+}
+
+async function editQuestion(id) {
+  const res = await GET(`/teacher/exams/${activeQExamId}/questions`);
+  const q   = res?.questions?.find(q => q._id === id);
+  if (!q) return;
+  editQId = id;
+  el('qm-title').textContent = 'Edit Question'; el('qm-save').textContent = 'Save Changes';
+  setVal('qm-type', q.questionType); setVal('qm-text', q.questionText);
+  setVal('qm-marks', q.marks); setVal('qm-neg', q.negativeMarks||0);
+  setVal('qm-diff', q.difficulty||'medium'); setVal('qm-explain', q.explanation||'');
+  onQType(q.questionType);
+  if (q.questionType==='mcq' && q.options) { q.options.forEach(o => setVal(`opt-${o.label.toLowerCase()}`, o.text)); setVal('qm-correct-mcq', q.correctAnswer); }
+  if (q.questionType==='truefalse') setVal('qm-correct-tf', q.correctAnswer);
+  if (q.questionType==='fillblank') setVal('qm-correct-fill', q.correctAnswer);
+  html('qm-alert',''); openModal('question-modal');
+}
+
+async function saveQuestion(andClose = true) {
+  if (!activeQExamId) return;
+  const type = val('qm-type'), text = val('qm-text'), marks = parseInt(val('qm-marks'));
+  if (!text || !marks) { html('qm-alert','<div class="alert alert-danger">Question text and marks required.</div>'); return false; }
+
+  let options = [], correctAnswer = '';
+  if (type === 'mcq') {
+    const a = val('opt-a'), b = val('opt-b');
+    if (!a || !b) { html('qm-alert','<div class="alert alert-danger">At least 2 options required.</div>'); return false; }
+    options = [{ label:'A', text:a },{ label:'B', text:b }];
+    if (val('opt-c')) options.push({ label:'C', text:val('opt-c') });
+    if (val('opt-d')) options.push({ label:'D', text:val('opt-d') });
+    correctAnswer = val('qm-correct-mcq');
+  } else if (type === 'truefalse') {
+    options = [{ label:'A', text:'True' },{ label:'B', text:'False' }];
+    correctAnswer = val('qm-correct-tf');
+  } else if (type === 'fillblank') { correctAnswer = val('qm-correct-fill'); }
+
+  const payload = { examId: activeQExamId, questionText: text, questionType: type, options, correctAnswer, marks, negativeMarks: parseFloat(val('qm-neg'))||0, explanation: val('qm-explain'), difficulty: val('qm-diff') };
+  el('qm-save').disabled = true;
+  const res = editQId ? await PUT(`/teacher/questions/${editQId}`, payload) : await POST('/teacher/questions', payload);
+  el('qm-save').disabled = false;
+  if (res?.success) { showToast(editQId?'Updated!':'Added!','success'); if (andClose) closeModal('question-modal'); loadQuestions(activeQExamId); return true; }
+  else { html('qm-alert',`<div class="alert alert-danger">${res?.message||'Failed'}</div>`); return false; }
+}
+
+async function saveQAndAnother() {
+  const ok = await saveQuestion(false);
+  if (ok) { ['qm-text','qm-explain','opt-a','opt-b','opt-c','opt-d'].forEach(id => setVal(id,'')); setVal('qm-marks','1'); editQId=null; el('qm-title').textContent='Add Question'; el('qm-save').textContent='Save Question'; html('qm-alert',''); }
+}
+
+async function delQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  const res = await DELETE(`/teacher/questions/${id}`);
+  if (res?.success) { showToast('Deleted.','success'); loadQuestions(activeQExamId); } else showToast(res?.message||'Failed','error');
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+function viewResults(examId) { setVal('res-exam-select', examId); goPage('results'); loadResults(examId); }
+
+async function loadResults(examId) {
+  if (!examId) { html('results-panel',''); return; }
+  spin('results-panel');
+  const res = await GET(`/teacher/exams/${examId}/results`);
+  if (!res?.success) { empty('results-panel','📊','No results yet'); return; }
+  const { results, analytics } = res;
+
+  html('results-panel', `
+    <div class="grid-4 mb-3">
+      <div class="stat-card text-center"><div class="stat-value">${analytics.total}</div><div class="stat-label">Attempts</div></div>
+      <div class="stat-card text-center"><div class="stat-value text-success">${analytics.passed}</div><div class="stat-label">Passed</div></div>
+      <div class="stat-card text-center"><div class="stat-value text-danger">${analytics.failed}</div><div class="stat-label">Failed</div></div>
+      <div class="stat-card text-center"><div class="stat-value">${analytics.avgScore}%</div><div class="stat-label">Avg Score</div></div>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Student</th><th>Score</th><th>%</th><th>Status</th><th>Time</th><th>Date</th><th>Eval</th><th>Action</th></tr></thead>
+      <tbody>${results.map((r,i) => `
+        <tr>
+          <td><div style="font-weight:600">${r.userId?.name||'—'}</div><div class="text-sm text-muted">${r.userId?.studentProfile?.rollNumber||r.userId?.email||''}</div></td>
+          <td><strong>${r.score}</strong>/${r.totalMarks}</td>
+          <td><div class="flex-c g-1"><div class="progress progress-sm" style="width:55px"><div class="progress-bar ${r.percentage>=50?'progress-green':'progress-red'}" style="width:${r.percentage}%"></div></div>${r.percentage}%</div></td>
+          <td>${passBadge(r.isPassed)}</td>
+          <td class="text-sm">${fmtSecs(r.timeTaken)}</td>
+          <td class="text-sm text-muted">${fmtDate(r.submittedAt)}</td>
+          <td><span class="badge badge-${r.evaluationStatus==='complete'?'success':r.evaluationStatus==='partial'?'warning':'info'}">${r.evaluationStatus}</span></td>
+          <td><button class="btn btn-ghost btn-sm" onclick="openEvalModal('${r._id}')">Grade</button></td>
+        </tr>
+      `).join('')}</tbody>
+    </table></div></div>
+  `);
+}
+
+// ── Evaluate ──────────────────────────────────────────────────────────────────
+async function loadEvaluations() {
+  spin('eval-list');
+  const res = await GET('/teacher/evaluations/pending');
+  if (!res?.success || !res.results.length) { empty('eval-list','✅','No pending evaluations','All descriptive answers have been graded.'); return; }
+
+  html('eval-list', res.results.map(r => `
+    <div class="card mb-2">
+      <div class="card-header">
+        <span class="card-title">${r.userId?.name||'—'} — ${r.examId?.title||'Exam'}</span>
+        <span class="badge badge-warning">${r.evaluationStatus}</span>
+      </div>
+      ${r.answers.filter(a => a.needsEvaluation).map(a => `
+        <div style="padding:1rem;border-bottom:1px solid var(--border)">
+          <div style="font-weight:600;font-size:.9rem;margin-bottom:.5rem">${a.questionText||'Question'}</div>
+          <div style="background:var(--bg);padding:.75rem;border-radius:var(--radius-sm);font-size:.875rem;margin-bottom:.75rem">${a.givenAnswer||'<em>No answer</em>'}</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Marks (max: ${a.maxMarks})</label>
+              <input type="number" id="eval-marks-${r._id}-${a.questionId}" class="form-control" value="0" min="0" max="${a.maxMarks}" step="0.5"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Teacher Comment</label>
+              <input type="text" id="eval-comment-${r._id}-${a.questionId}" class="form-control" placeholder="Optional feedback..."/>
+            </div>
+          </div>
+          <button class="btn btn-teacher btn-sm" onclick="submitGrade('${r._id}','${a.questionId}','${a.maxMarks}')">✓ Submit Grade</button>
+        </div>
+      `).join('')}
+    </div>
+  `).join(''));
+}
+
+async function submitGrade(resultId, questionId, maxMarks) {
+  const marks = parseFloat(el(`eval-marks-${resultId}-${questionId}`)?.value||0);
+  if (marks < 0 || marks > maxMarks) { showToast(`Marks must be between 0 and ${maxMarks}`, 'error'); return; }
+  const comment = el(`eval-comment-${resultId}-${questionId}`)?.value || '';
+  const res = await POST('/teacher/evaluations/grade', { resultId, questionId, marksAwarded: marks, teacherComment: comment });
+  if (res?.success) { showToast('Grade saved!','success'); loadEvaluations(); loadDashboard(); }
+  else showToast(res?.message||'Failed','error');
+}
+
+// ── Leaderboard ───────────────────────────────────────────────────────────────
+async function loadLeaderboard(examId) {
+  if (!examId) { html('lb-panel',''); return; }
+  spin('lb-panel');
+  const res = await GET(`/teacher/exams/${examId}/leaderboard`);
+  if (!res?.success || !res.leaderboard.length) { empty('lb-panel','🏆','No results yet'); return; }
+  html('lb-panel', `<div class="card"><table>
+    <thead><tr><th>Rank</th><th>Student</th><th>Dept.</th><th>Score</th><th>%</th><th>Time</th><th>Status</th></tr></thead>
+    <tbody>${res.leaderboard.map(r=>`
+      <tr>
+        <td style="font-size:1.2rem">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:'#'+r.rank}</td>
+        <td><div style="font-weight:600">${r.name||'—'}</div><div class="text-sm text-muted">${r.roll||''}</div></td>
+        <td class="text-sm">${r.dept||'—'}</td>
+        <td><strong>${r.score}</strong>/${r.total}</td>
+        <td>${r.pct}%</td>
+        <td class="text-sm">${fmtSecs(r.time)}</td>
+        <td>${passBadge(r.isPassed)}</td>
+      </tr>
+    `).join('')}</tbody>
+  </table></div>`);
+}
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+function loadProfile() {
+  const u = Auth.user();
+  html('profile-card', `
+    <div class="text-center mb-3">
+      <div class="avatar avatar-xl" style="background:linear-gradient(135deg,#059669,#064e3b);margin:0 auto 1rem">${initials(u.name)}</div>
+      <h3>${u.name}</h3><p>${u.email}</p>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Subject</label><input class="form-control" id="p-subject" value="${u.teacherProfile?.subject||''}" /></div>
+      <div class="form-group"><label class="form-label">Qualification</label><input class="form-control" id="p-qual" value="${u.teacherProfile?.qualification||''}" /></div>
+      <div class="form-group"><label class="form-label">Experience</label><input class="form-control" id="p-exp" value="${u.teacherProfile?.experience||''}" /></div>
+    </div>
+    <div class="form-group"><label class="form-label">Bio</label><textarea class="form-control" id="p-bio" rows="2">${u.teacherProfile?.bio||''}</textarea></div>
+    <button class="btn btn-teacher mb-3" onclick="saveProfile()">Save Profile</button>
+    <hr style="border-color:var(--border);margin:1rem 0"/>
+    <h4 class="mb-2">Change Password</h4>
+    <div id="pwd-alert"></div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Current Password</label><input type="password" id="cpwd" class="form-control"/></div>
+      <div class="form-group"><label class="form-label">New Password</label><input type="password" id="npwd" class="form-control"/></div>
+    </div>
+    <button class="btn btn-teacher" onclick="changePwd()">Update Password</button>
+  `);
+}
+
+async function saveProfile() {
+  const res = await PUT('/auth/profile', { teacherProfile: { subject: val('p-subject'), qualification: val('p-qual'), experience: val('p-exp'), bio: val('p-bio') } });
+  if (res?.success) { Auth.set(Auth.token(), res.user); showToast('Profile saved!','success'); } else showToast(res?.message||'Failed','error');
+}
+async function changePwd() {
+  const res = await PUT('/auth/change-password', { currentPassword: val('cpwd'), newPassword: val('npwd') });
+  html('pwd-alert', `<div class="alert alert-${res?.success?'success':'danger'}">${res?.message}</div>`);
+}
+
+// ── Nav ───────────────────────────────────────────────────────────────────────
+const PAGES  = ['dashboard','exams','questions','results','evaluate','leaderboard','profile'];
+const TITLES = { dashboard:'Dashboard',exams:'My Exams',questions:'Question Bank',results:'Results',evaluate:'Evaluate',leaderboard:'Leaderboard',profile:'Profile' };
+
+function goPage(name) {
+  PAGES.forEach(p => { const e2 = el(`page-${p}`); if (e2) e2.classList.toggle('hidden', p !== name); });
+  el('ptitle').textContent = TITLES[name]||name;
+  $$('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  if (name==='evaluate') loadEvaluations();
+  if (name==='profile')  loadProfile();
+  el('sidebar').classList.remove('open'); el('overlay').classList.add('hidden');
+}
+function toggleSidebar() { el('sidebar').classList.toggle('open'); el('overlay').classList.toggle('hidden'); }
+
+init();
+</script>
+</body>
+</html>
+
+
+<!-- <button class="btn btn-${e.status==='draft'?'teacher':'warning'} btn-sm" onclick="publishExam('${e._id}')">
+          ${e.status==='draft'?'📢 Publish':'📴 Unpublish'}
+        </button> -->

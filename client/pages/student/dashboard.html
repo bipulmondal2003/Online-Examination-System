@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Student Dashboard — OES</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>:root{--accent:var(--student);}</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background:linear-gradient(135deg,#2563eb,#1e3a8a)">🎓</div>
+      <div><div class="logo-text">ExamPortal</div><div class="logo-sub">Student Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-section">Exams</div>
+      <div class="nav-item" data-page="exams" onclick="goPage('exams')"><span class="nav-icon">📋</span>Available Exams</div>
+      <div class="nav-section">My Progress</div>
+      <div class="nav-item" data-page="results" onclick="goPage('results')"><span class="nav-icon">📊</span>My Results</div>
+      <div class="nav-item" data-page="history" onclick="goPage('history')"><span class="nav-icon">📜</span>History</div>
+      <div class="nav-section">Account</div>
+      
+      
+      
+      
+      
+      <!-- <div class="nav-item" data-page="profile" onclick="goPage('profile')"><span class="nav-icon">👤</span>Profile</div> -->
+      <div class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span>Logout</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" style="background:linear-gradient(135deg,#2563eb,#1e3a8a)" id="av">S</div>
+        <div><div class="user-card-name" id="un">Student</div><div class="user-card-role">Student</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay hidden" id="overlay" onclick="toggleSidebar()"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="flex-c g-2">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="ptitle">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="Search exams..." id="search-input" oninput="filterExams(this.value)"/>
+        </div>
+        <button class="btn btn-student btn-sm" onclick="goPage('exams')">Browse Exams</button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- ═══ DASHBOARD ════════════════════════════════════════════════════════ -->
+      <div id="page-dashboard">
+        <!-- Welcome Banner -->
+        <div style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8,#0284c7);border-radius:var(--radius);padding:1.75rem;margin-bottom:1.5rem;color:white;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+          <div>
+            <h2 style="color:white;margin-bottom:.35rem">Welcome back, <span id="welcome-name">Student</span>! 👋</h2>
+            <p style="color:rgba(255,255,255,.75)">Ready for your next exam? Keep up the great work!</p>
+          </div>
+          <button class="btn" style="background:rgba(255,255,255,.15);color:white;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25)" onclick="goPage('exams')">Browse Exams →</button>
+        </div>
+
+        <div class="grid-4 mb-3" id="stat-row"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📋 Available Exams</span><button class="btn btn-ghost btn-sm" onclick="goPage('exams')">View All</button></div>
+            <div id="avail-widget"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📊 Recent Results</span><button class="btn btn-ghost btn-sm" onclick="goPage('results')">View All</button></div>
+            <div id="recent-widget"></div>
+          </div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="card mt-2">
+          <div class="card-header"><span class="card-title">📈 Performance Overview</span></div>
+          <div id="perf-chart" style="padding:.5rem 0"></div>
+        </div>
+      </div>
+
+      <!-- ═══ AVAILABLE EXAMS ══════════════════════════════════════════════════ -->
+      <div id="page-exams" class="hidden">
+        <div class="page-header">
+          <div><h2>Available Exams</h2><p>Click an exam card to start or view details</p></div>
+          <button class="btn btn-ghost btn-sm" onclick="loadExams()">🔄 Refresh</button>
+        </div>
+        <!-- Filter bar -->
+        <div class="flex-c g-2 mb-3" style="flex-wrap:wrap">
+          <div class="search-box">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search exams..." id="exam-search" oninput="filterExams(this.value)"/>
+          </div>
+          <select class="form-control" style="width:auto" id="exam-filter" onchange="filterExams(el('exam-search').value)">
+            <option value="all">All Exams</option>
+            <option value="new">Not Attempted</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+        <div class="exam-grid" id="exam-grid"></div>
+      </div>
+
+      <!-- ═══ MY RESULTS ═══════════════════════════════════════════════════════ -->
+      <div id="page-results" class="hidden">
+        <div class="page-header"><div><h2>My Results</h2><p>Detailed breakdown of your exam performances</p></div></div>
+        <div id="results-list"></div>
+      </div>
+
+      <!-- ═══ HISTORY ══════════════════════════════════════════════════════════ -->
+      <div id="page-history" class="hidden">
+        <div class="page-header"><div><h2>Exam History</h2></div></div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Exam</th><th>Teacher</th><th>Score</th><th>Percentage</th><th>Status</th><th>Time Taken</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PROFILE ══════════════════════════════════════════════════════════ -->
+      <div id="page-profile" class="hidden">
+        <div class="page-header"><div><h2>My Profile</h2></div></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;max-width:800px" id="profile-wrap">
+          <div class="card text-center">
+            <div class="avatar avatar-xl" id="profile-av" style="margin:0 auto 1rem;background:linear-gradient(135deg,#2563eb,#1e3a8a)">S</div>
+            <h3 id="p-name">—</h3>
+            <p id="p-email">—</p>
+            <div class="mt-2" id="p-badges"></div>
+          </div>
+          <div class="card" id="profile-form"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+if (!guard('student')) { /* handled */ }
+const user = Auth.user();
+el('av').textContent  = initials(user?.name);
+el('un').textContent  = user?.name || 'Student';
+el('welcome-name').textContent = (user?.name||'Student').split(' ')[0];
+
+let allExams = [], myResults = [];
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadDashboard(), loadExams(), loadMyResults()]);
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const res = await GET('/student/dashboard');
+  if (!res?.success) return;
+  const s = res.stats;
+
+  html('stat-row', `
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.availableExams}</div><div class="stat-label">Available Exams</div></div><div class="stat-icon" style="background:#dbeafe">📋</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.attempted}</div><div class="stat-label">Exams Taken</div></div><div class="stat-icon" style="background:#d1fae5">✅</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.avgScore}%</div><div class="stat-label">Avg. Score</div></div><div class="stat-icon" style="background:#fef3c7">📈</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.passCount}</div><div class="stat-label">Passed</div></div><div class="stat-icon" style="background:#ede9fe">🏆</div></div></div>
+  `);
+
+  renderRecentWidget(res.recentResults || []);
+}
+
+function renderRecentWidget(results) {
+  if (!results.length) { html('recent-widget', `<div class="empty-state" style="padding:1.5rem"><div class="empty-icon">📊</div><p>No results yet. Take your first exam!</p></div>`); return; }
+  html('recent-widget', results.map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.65rem 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:.85rem" class="truncate">${r.examId?.title||'Exam'}</div>
+        <div class="text-sm text-muted">${timeAgo(r.submittedAt)}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;margin-left:.75rem">
+        <div style="font-weight:700;font-size:.9rem">${r.score}/${r.totalMarks}</div>
+        ${passBadge(r.isPassed)}
+      </div>
+    </div>
+  `).join(''));
+}
+
+// ── Exams ─────────────────────────────────────────────────────────────────────
+async function loadExams() {
+  const res = await GET('/student/exams');
+  if (!res?.success) return;
+  allExams = res.exams;
+
+  // Available exams widget on dashboard
+  const avail = allExams.filter(e => !e.isAttempted).slice(0, 4);
+  html('avail-widget', avail.length ? avail.map(e => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.65rem 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:.85rem" class="truncate">${e.title}</div>
+        <div class="text-sm text-muted">${e.subject||'General'} · ${e.duration}min · ${e.questionCount||0} Qs</div>
+      </div>
+      <button class="btn btn-student btn-sm" onclick="startExam('${e._id}')">Start →</button>
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1.5rem"><div class="empty-icon">📋</div><p>No new exams available</p></div>`);
+
+  renderExamGrid(allExams);
+}
+
+function renderExamGrid(exams) {
+  const g = el('exam-grid');
+  if (!exams.length) { empty('exam-grid', '📋', 'No exams available', 'Check back later for new exams.'); return; }
+  g.innerHTML = exams.map(e => `
+    <div class="exam-card" style="${e.isAttempted ? 'opacity:.75' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem">
+        <div style="flex:1;min-width:0">
+          <div class="exam-card-title truncate">${e.title}</div>
+          <div class="exam-card-sub">${e.subject||'General'} · by ${e.createdBy?.name||'Teacher'}</div>
+        </div>
+        ${e.isAttempted ? '<span class="badge badge-success">✓ Done</span>' : '<span class="badge badge-active">New</span>'}
+      </div>
+      <p class="text-sm" style="margin:.5rem 0;min-height:2.5rem">${e.description||'No description provided.'}</p>
+      <div class="exam-meta">
+        <span>⏱️ ${e.duration} min</span>
+        <span>❓ ${e.questionCount||0} Qs</span>
+        <span>🎯 ${e.totalMarks||0} marks</span>
+        <span>✅ Pass: ${e.passingMarks||0}</span>
+      </div>
+      <div class="exam-actions">
+        ${e.isAttempted
+          ? `<button class="btn btn-ghost btn-sm" onclick="viewMyResult('${e._id}')">📊 View Result</button>`
+          : `<button class="btn btn-student btn-sm" onclick="startExam('${e._id}')">🚀 Start Exam</button>`
+        }
+        <button class="btn btn-ghost btn-sm" onclick="showExamDetail('${e._id}')">ℹ️ Details</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterExams(q) {
+  const mode = el('exam-filter')?.value || 'all';
+  let filtered = allExams;
+  if (mode === 'new')  filtered = filtered.filter(e => !e.isAttempted);
+  if (mode === 'done') filtered = filtered.filter(e => e.isAttempted);
+  if (q) filtered = filtered.filter(e => e.title.toLowerCase().includes(q.toLowerCase()) || (e.subject||'').toLowerCase().includes(q.toLowerCase()));
+  renderExamGrid(filtered);
+}
+
+async function startExam(examId) {
+  const check = await GET(`/student/exams/${examId}/check`);
+  if (check?.attempted) {
+    if (confirm('You already attempted this exam. View your result?')) viewMyResult(examId);
+    return;
+  }
+  location.href = `/pages/student/exam.html?examId=${examId}`;
+}
+
+async function viewMyResult(examId) {
+  const r = myResults.find(r => r.examId?._id === examId || r.examId === examId);
+  if (r) { location.href = `/pages/student/result.html?id=${r._id}`; return; }
+  const res = await GET('/student/results');
+  const found = res?.results?.find(r => r.examId?._id === examId || r.examId === examId);
+  if (found) location.href = `/pages/student/result.html?id=${found._id}`;
+  else showToast('Result not found.', 'error');
+}
+
+function showExamDetail(examId) {
+  const exam = allExams.find(e => e._id === examId);
+  if (!exam) return;
+  alert(`📋 ${exam.title}\n\nSubject: ${exam.subject||'—'}\nDuration: ${exam.duration} minutes\nTotal Marks: ${exam.totalMarks}\nPassing Marks: ${exam.passingMarks}\nQuestions: ${exam.questionCount||0}\nTeacher: ${exam.createdBy?.name||'—'}\n\n${exam.instructions ? 'Instructions:\n' + exam.instructions : ''}`);
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+async function loadMyResults() {
+  const res = await GET('/student/results');
+  if (!res?.success) return;
+  myResults = res.results;
+  renderResults(myResults);
+  renderHistory(myResults);
+  renderPerformanceChart(myResults);
+}
+
+function renderResults(results) {
+  const el2 = el('results-list');
+  if (!results.length) { empty('results-list','📊','No results yet','Complete an exam to see your results here.'); return; }
+  el2.innerHTML = results.map(r => `
+    <div class="card mb-2" style="border-left:4px solid ${r.isPassed?'var(--success)':'var(--danger)'}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:1rem;margin-bottom:.2rem">${r.examId?.title||'Exam'}</div>
+          <div class="text-sm text-muted">${r.examId?.subject||''} · ${fmtDate(r.submittedAt)}</div>
+          <div class="flex-c g-2 mt-2" style="flex-wrap:wrap">
+            <div style="font-size:.85rem"><span class="text-muted">Score:</span> <strong>${r.score}/${r.totalMarks}</strong></div>
+            <div style="font-size:.85rem"><span class="text-muted">Time:</span> <strong>${fmtSecs(r.timeTaken)}</strong></div>
+            ${r.rank ? `<div style="font-size:.85rem"><span class="text-muted">Rank:</span> <strong>#${r.rank}</strong></div>` : ''}
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div style="width:72px;height:72px;border-radius:50%;background:${r.isPassed?'var(--success)':'var(--danger)'};color:white;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="font-size:1.2rem;font-weight:800">${r.percentage}%</div>
+          </div>
+          <div class="mt-1">${passBadge(r.isPassed)}</div>
+        </div>
+      </div>
+      <div class="progress progress-md mt-2" style="margin-top:.75rem">
+        <div class="progress-bar ${r.isPassed?'progress-green':'progress-red'}" style="width:${r.percentage}%"></div>
+      </div>
+      <div style="margin-top:1rem">
+        <a href="/pages/student/result.html?id=${r._id}" class="btn btn-student btn-sm">📝 View Details</a>
+        ${r.evaluationStatus !== 'complete' ? `<span class="badge badge-warning" style="margin-left:.5rem">⏳ Pending teacher evaluation</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHistory(results) {
+  const tbody = el('history-tbody');
+  if (!results.length) { tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding:2rem;color:var(--gray)">No exam history yet.</td></tr>`; return; }
+  tbody.innerHTML = results.map(r => `
+    <tr>
+      <td><div style="font-weight:600">${r.examId?.title||'—'}</div><div class="text-sm text-muted">${r.examId?.subject||''}</div></td>
+      <td class="text-sm">${r.examId?.createdBy?.name||'—'}</td>
+      <td><strong>${r.score}</strong>/${r.totalMarks}</td>
+      <td>
+        <div class="flex-c g-1">
+          <div class="progress progress-sm" style="width:60px"><div class="progress-bar ${r.percentage>=50?'progress-green':'progress-red'}" style="width:${r.percentage}%"></div></div>
+          ${r.percentage}%
+        </div>
+      </td>
+      <td>${passBadge(r.isPassed)}</td>
+      <td class="text-sm">${fmtSecs(r.timeTaken)}</td>
+      <td class="text-sm text-muted">${fmtDate(r.submittedAt)}</td>
+      <td><a href="/pages/student/result.html?id=${r._id}" class="btn btn-ghost btn-sm">View</a></td>
+    </tr>
+  `).join('');
+}
+
+function renderPerformanceChart(results) {
+  if (!results.length) { html('perf-chart', `<div class="empty-state" style="padding:1.5rem"><p>Take some exams to see your performance trend</p></div>`); return; }
+  const recent = [...results].sort((a,b) => new Date(a.submittedAt)-new Date(b.submittedAt)).slice(-8);
+  const max    = Math.max(...recent.map(r => r.percentage), 100);
+  html('perf-chart', `
+    <div style="padding:0 .5rem">
+      <div style="display:flex;align-items:flex-end;gap:.75rem;height:140px;border-bottom:2px solid var(--border);border-left:2px solid var(--border);padding:0 .5rem .5rem">
+        ${recent.map(r => `
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.4rem">
+            <div style="font-size:.7rem;font-weight:700;color:${r.percentage>=50?'var(--success)':'var(--danger)'}">${r.percentage}%</div>
+            <div style="width:100%;background:${r.percentage>=50?'var(--success)':'var(--danger)'};border-radius:4px 4px 0 0;transition:height .5s" style="height:${Math.round((r.percentage/max)*120)}px"></div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:.75rem;padding:.4rem .5rem 0">
+        ${recent.map(r => `<div style="flex:1;text-align:center;font-size:.65rem;color:var(--gray);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(r.examId?.title||'').slice(0,8)}</div>`).join('')}
+      </div>
+    </div>
+  `);
+
+  // Fix bar heights with JS
+  setTimeout(() => {
+    const bars = $$('#perf-chart [style*="background:var"]');
+    recent.forEach((r, i) => {
+      if (bars[i]) bars[i].style.height = Math.round((r.percentage / max) * 120) + 'px';
+    });
+  }, 50);
+}
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+function loadProfile() {
+  const u = Auth.user();
+  el('profile-av').textContent = initials(u.name);
+  el('p-name').textContent     = u.name;
+  el('p-email').textContent    = u.email;
+  html('p-badges', `${roleBadge('student')}<br/><span class="text-sm text-muted" style="display:block;margin-top:.4rem">Member since ${new Date(u.createdAt||Date.now()).toLocaleDateString()}</span>`);
+
+  html('profile-form', `
+    <div class="card-header"><span class="card-title">Edit Profile</span></div>
+    <div id="pf-alert"></div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="pf-name" class="form-control" value="${u.name||''}"/></div>
+      <div class="form-group"><label class="form-label">Roll Number</label><input type="text" id="pf-roll" class="form-control" value="${u.studentProfile?.rollNumber||''}"/></div>
+      <div class="form-group"><label class="form-label">Department</label><input type="text" id="pf-dept" class="form-control" value="${u.studentProfile?.department||''}"/></div>
+      <div class="form-group"><label class="form-label">Semester</label><input type="text" id="pf-sem" class="form-control" value="${u.studentProfile?.semester||''}"/></div>
+      <div class="form-group"><label class="form-label">Batch</label><input type="text" id="pf-batch" class="form-control" value="${u.studentProfile?.batch||''}"/></div>
+    </div>
+    <button class="btn btn-student mb-3" onclick="saveProfile()">💾 Save Changes</button>
+    <hr style="border-color:var(--border);margin:1rem 0"/>
+    <h4 class="mb-2">🔒 Change Password</h4>
+    <div id="pwd-alert"></div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">Current Password</label><input type="password" id="cpwd" class="form-control"/></div>
+      <div class="form-group"><label class="form-label">New Password</label><input type="password" id="npwd" class="form-control"/></div>
+    </div>
+    <button class="btn btn-student" onclick="changePwd()">Update Password</button>
+  `);
+}
+
+async function saveProfile() {
+  const res = await PUT('/auth/profile', {
+    name: val('pf-name'),
+    studentProfile: { rollNumber: val('pf-roll'), department: val('pf-dept'), semester: val('pf-sem'), batch: val('pf-batch') }
+  });
+  if (res?.success) {
+    Auth.set(Auth.token(), res.user);
+    el('un').textContent = res.user.name;
+    el('p-name').textContent = res.user.name;
+    showToast('Profile saved!', 'success');
+  } else html('pf-alert', `<div class="alert alert-danger">${res?.message||'Failed'}</div>`);
+}
+async function changePwd() {
+  const res = await PUT('/auth/change-password', { currentPassword: val('cpwd'), newPassword: val('npwd') });
+  html('pwd-alert', `<div class="alert alert-${res?.success?'success':'danger'}">${res?.message}</div>`);
+}
+
+// ── Nav ───────────────────────────────────────────────────────────────────────
+const PAGES  = ['dashboard','exams','results','history','profile'];
+const TITLES = { dashboard:'Dashboard', exams:'Available Exams', results:'My Results', history:'Exam History', profile:'Profile' };
+
+function goPage(name) {
+  PAGES.forEach(p => { const e2 = el(`page-${p}`); if (e2) e2.classList.toggle('hidden', p !== name); });
+  el('ptitle').textContent = TITLES[name]||name;
+  $$('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  if (name === 'profile') loadProfile();
+  el('sidebar').classList.remove('open'); el('overlay').classList.add('hidden');
+}
+function toggleSidebar() { el('sidebar').classList.toggle('open'); el('overlay').classList.toggle('hidden'); }
+
+init();
+</script>
+</body>
+</html>

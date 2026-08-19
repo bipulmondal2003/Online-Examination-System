@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Online Exam System — Login</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .auth-left h1 { font-size: 2rem; color: white; margin-bottom: .6rem; }
+    .auth-left > p { color: rgba(255,255,255,.7); max-width: 380px; line-height: 1.7; }
+    .role-tabs { display: flex; gap: .5rem; margin-bottom: 1.25rem; }
+    .role-tab { flex: 1; padding: .55rem .5rem; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: .8rem; font-weight: 600; cursor: pointer; background: white; color: var(--gray); transition: var(--transition); text-align: center; }
+    .role-tab.admin.active   { background: #fee2e2; border-color: var(--admin);   color: var(--admin); }
+    .role-tab.teacher.active { background: #d1fae5; border-color: var(--teacher); color: var(--teacher); }
+    .role-tab.student.active { background: #dbeafe; border-color: var(--student); color: var(--student); }
+    .brand-name { font-size: 1.35rem; font-weight: 800; color: var(--dark); margin-bottom: .25rem; }
+    .brand-sub  { color: var(--gray); font-size: .85rem; margin-bottom: 1.75rem; }
+    @media(max-width:768px){ .auth-page { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <!-- Left Branding -->
+  <div class="auth-panel auth-left">
+    <div style="max-width:400px">
+      <div style="font-size:3rem;margin-bottom:1rem">📝</div>
+      <h1>Online Examination System</h1>
+      <p>A secure, feature-rich platform for admins, teachers, and students to manage and take exams online.</p>
+
+      <div class="auth-feature">
+        <div class="auth-feature-ico">👨‍💼</div>
+        <div class="auth-feature-text"><h4>Admin Panel</h4><p>Full system control — approve teachers, manage users, monitor activity.</p></div>
+      </div>
+      <div class="auth-feature">
+        <div class="auth-feature-ico">👨‍🏫</div>
+        <div class="auth-feature-text"><h4>Teacher Panel</h4><p>Create exams, add questions, schedule, evaluate and view analytics.</p></div>
+      </div>
+      <div class="auth-feature">
+        <div class="auth-feature-ico">👨‍🎓</div>
+        <div class="auth-feature-text"><h4>Student Panel</h4><p>Attempt exams, view results, track performance with leaderboards.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Form -->
+  <div class="auth-panel" style="background:var(--bg)">
+    <div class="auth-form">
+      <div class="brand-name">Welcome 👋</div>
+      <p class="brand-sub">Sign in to your account or create a new one</p>
+
+      <div class="tab-row">
+        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="login-section">
+        <div id="login-alert"></div>
+
+        <div style="margin-bottom:1.25rem">
+          <p style="font-size:.8rem;color:var(--gray);margin-bottom:.5rem">Login as:</p>
+          <div class="role-tabs">
+            <div class="role-tab admin active" onclick="setLoginRole('admin',this)">👨‍💼 Admin</div>
+            <div class="role-tab teacher" onclick="setLoginRole('teacher',this)">👨‍🏫 Teacher</div>
+            <div class="role-tab student" onclick="setLoginRole('student',this)">👨‍🎓 Student</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="login-email" class="form-control" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="login-pwd" class="form-control" placeholder="••••••••" />
+            <span class="input-icon" onclick="togglePwd('login-pwd',this)">👁️</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" id="login-btn" onclick="doLogin()">Sign In</button>
+
+        <!-- <div style="text-align:center;margin-top:1rem;font-size:.82rem;color:var(--gray)">
+          Default admin: <strong>admin@oes.com</strong> / <strong>Admin@123</strong>
+        </div> -->
+      </div>
+
+      <!-- REGISTER -->
+      <div id="register-section" class="hidden">
+        <div id="reg-alert"></div>
+
+        <div style="margin-bottom:1.25rem">
+          <p style="font-size:.8rem;color:var(--gray);margin-bottom:.5rem">Register as:</p>
+          <div class="role-tabs">
+            <div class="role-tab teacher active" onclick="setRegRole('teacher',this)" id="rtab-teacher">👨‍🏫 Teacher</div>
+            <div class="role-tab student" onclick="setRegRole('student',this)" id="rtab-student">👨‍🎓 Student</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Full Name *</label><input type="text" id="reg-name" class="form-control" placeholder="John Doe" /></div>
+          <div class="form-group"><label class="form-label">Email *</label><input type="email" id="reg-email" class="form-control" placeholder="you@example.com" /></div>
+        </div>
+
+        <!-- Teacher extra fields -->
+        <div id="teacher-fields">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Subject / Dept.</label><input type="text" id="reg-subject" class="form-control" placeholder="e.g. Mathematics" /></div>
+            <div class="form-group"><label class="form-label">Qualification</label><input type="text" id="reg-qual" class="form-control" placeholder="e.g. M.Sc." /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Experience</label><input type="text" id="reg-exp" class="form-control" placeholder="e.g. 5 years" /></div>
+        </div>
+
+        <!-- Student extra fields -->
+        <div id="student-fields" class="hidden">
+          <div class="grid-2">
+            <!-- <div class="form-group"><label class="form-label">Roll Number</label><input type="text" id="reg-roll" class="form-control" placeholder="Optional" /></div>
+            <div class="form-group"><label class="form-label">Department</label><input type="text" id="reg-dept" class="form-control" placeholder="e.g. CS" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Semester</label><input type="text" id="reg-sem" class="form-control" placeholder="e.g. 4" /></div>
+            <div class="form-group"><label class="form-label">Batch</label><input type="text" id="reg-batch" class="form-control" placeholder="e.g. 2022-26" /></div> -->
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <div class="input-wrap">
+            <input type="password" id="reg-pwd" class="form-control" placeholder="Min 6 characters" />
+            <span class="input-icon" onclick="togglePwd('reg-pwd',this)">👁️</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full btn-lg" id="reg-btn" onclick="doRegister()">Create Account</button>
+
+        <div class="alert alert-info" style="margin-top:1rem;font-size:.78rem" id="teacher-note">
+          👨‍🏫 Teacher accounts require admin approval before login.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+  // Redirect if already logged in
+  if (Auth.loggedIn()) {
+    const map = { admin:'/pages/admin/dashboard.html', teacher:'/pages/teacher/dashboard.html', student:'/pages/student/dashboard.html' };
+    location.href = map[Auth.role()] || '/index.html';
+  }
+
+  let loginRole = 'admin';
+  let regRole   = 'teacher';
+
+  function switchTab(tab) {
+    el('login-section').classList.toggle('hidden', tab !== 'login');
+    el('register-section').classList.toggle('hidden', tab !== 'register');
+    el('tab-login').classList.toggle('active', tab === 'login');
+    el('tab-register').classList.toggle('active', tab !== 'login');
+  }
+
+  function setLoginRole(role, elem) {
+    loginRole = role;
+    $$('.role-tabs .role-tab').forEach(t => t.classList.remove('active'));
+    elem.classList.add('active');
+  }
+
+  function setRegRole(role, elem) {
+    regRole = role;
+    el('teacher-fields').classList.toggle('hidden', role !== 'teacher');
+    el('student-fields').classList.toggle('hidden', role !== 'student');
+    el('teacher-note').classList.toggle('hidden', role !== 'teacher');
+    $$('#register-section .role-tab').forEach(t => t.classList.remove('active'));
+    elem.classList.add('active');
+  }
+
+  function togglePwd(id, ico) {
+    const i = el(id); i.type = i.type === 'text' ? 'password' : 'text';
+    ico.textContent = i.type === 'text' ? '🙈' : '👁️';
+  }
+
+  function alertEl(id, msg, type='danger') {
+    html(id, msg ? `<div class="alert alert-${type}">${msg}</div>` : '');
+  }
+
+  async function doLogin() {
+    const email = val('login-email'), pwd = val('login-pwd');
+    if (!email || !pwd) return alertEl('login-alert', 'Email and password required.');
+    const btn = el('login-btn'); btn.disabled = true; btn.textContent = 'Signing in...';
+    const res = await POST('/auth/login', { email, password: pwd });
+    btn.disabled = false; btn.textContent = 'Sign In';
+    if (!res) return;
+    if (res.success) {
+      Auth.set(res.token, res.user);
+      const map = { admin:'/pages/admin/dashboard.html', teacher:'/pages/teacher/dashboard.html', student:'/pages/student/dashboard.html' };
+      alertEl('login-alert', 'Login successful! Redirecting...', 'success');
+      setTimeout(() => location.href = map[res.user.role] || '/', 500);
+    } else {
+      alertEl('login-alert', res.message || 'Login failed.');
+    }
+  }
+
+  async function doRegister() {
+    const name = val('reg-name'), email = val('reg-email'), pwd = val('reg-pwd');
+    if (!name || !email || !pwd) return alertEl('reg-alert', 'Name, email and password are required.');
+    if (pwd.length < 6) return alertEl('reg-alert', 'Password must be at least 6 characters.');
+
+    const payload = { name, email, password: pwd, role: regRole };
+    if (regRole === 'teacher') {
+      payload.teacherProfile = { subject: val('reg-subject'), qualification: val('reg-qual'), experience: val('reg-exp') };
+    } else {
+      payload.studentProfile = { rollNumber: val('reg-roll'), department: val('reg-dept'), semester: val('reg-sem'), batch: val('reg-batch') };
+    }
+
+    const btn = el('reg-btn'); btn.disabled = true; btn.textContent = 'Creating...';
+    const res = await POST('/auth/register', payload);
+    btn.disabled = false; btn.textContent = 'Create Account';
+    if (!res) return;
+    if (res.success) {
+      if (res.pending) {
+        alertEl('reg-alert', '✅ Registration submitted! Awaiting admin approval.', 'success');
+      } else {
+        Auth.set(res.token, res.user);
+        const map = { student:'/pages/student/dashboard.html' };
+        setTimeout(() => location.href = map[res.user.role] || '/', 500);
+      }
+    } else {
+      alertEl('reg-alert', res.message || 'Registration failed.');
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (!el('login-section').classList.contains('hidden')) doLogin();
+    else doRegister();
+  });
+</script>
+</body>
+</html>

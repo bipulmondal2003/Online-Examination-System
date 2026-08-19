@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Exam — OES</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    body { background: #f1f5f9; user-select: none; }
+    .exam-progress { height: 3px; background: var(--border); }
+    .exam-progress-fill { height: 100%; background: var(--student); transition: width .4s; }
+    @media(max-width:768px){ .exam-layout { padding: 1rem; } }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="exam-topbar" id="exam-topbar">
+  <div style="min-width:0">
+    <div style="font-weight:700;font-size:.95rem" id="exam-title">Loading...</div>
+    <div class="text-sm text-muted" id="exam-sub"></div>
+  </div>
+  <div class="flex-c g-2">
+    <div id="tab-warn" class="hidden" style="color:var(--danger);font-size:.78rem;font-weight:600;animation:pulse 1s infinite">⚠️ Tab switch detected!</div>
+    <div class="timer-pill" id="timer">00:00</div>
+    <button class="btn btn-danger btn-sm" onclick="confirmSubmit()">Submit</button>
+  </div>
+</div>
+<div class="exam-progress"><div class="exam-progress-fill" id="prog-fill" style="width:0%"></div></div>
+
+<!-- Loading -->
+<div id="state-loading" style="text-align:center;padding:5rem">
+  <div class="spinner"></div><p>Loading exam...</p>
+</div>
+
+<!-- Instructions -->
+<div id="state-instructions" class="hidden" style="max-width:680px;margin:2rem auto;padding:0 1rem">
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem">
+      <div style="font-size:2rem">📋</div>
+      <div><h2 id="inst-title" style="margin-bottom:.15rem">Exam Instructions</h2><p class="text-sm" id="inst-sub"></p></div>
+    </div>
+    <div id="inst-body"></div>
+    <div style="margin-top:1.5rem;padding:1rem;background:var(--bg);border-radius:var(--radius-sm);display:flex;align-items:flex-start;gap:.75rem">
+      <input type="checkbox" id="agree" style="accent-color:var(--student);width:17px;height:17px;flex-shrink:0;margin-top:.15rem"/>
+      <label for="agree" style="font-size:.875rem;cursor:pointer;color:var(--dark)">I have read all instructions and agree to the exam rules. I will not switch tabs, copy content, or use any unfair means.</label>
+    </div>
+    <div style="margin-top:1.25rem;display:flex;gap:.75rem">
+      <a href="/pages/student/dashboard.html" class="btn btn-ghost">← Go Back</a>
+      <button class="btn btn-student btn-lg" id="start-btn" onclick="beginExam()">🚀 Start Exam Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exam Body -->
+<div id="state-exam" class="hidden">
+  <div class="exam-layout">
+    <!-- Question Panel -->
+    <div class="q-panel">
+      <div class="q-card" id="q-card"></div>
+      <div class="flex-c g-2 mt-2" style="justify-content:space-between">
+        <button class="btn btn-ghost" id="prev-btn" onclick="navigate(-1)">← Prev</button>
+        <div class="flex-c g-1">
+          <button class="btn btn-ghost btn-sm" onclick="clearAns()">Clear</button>
+          <button class="btn btn-ghost btn-sm" id="next-btn" onclick="navigate(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="q-sidebar">
+      <div class="q-sticky">
+        <div class="card" style="padding:1.1rem">
+          <div style="font-weight:700;font-size:.85rem;margin-bottom:.75rem">Question Navigator</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;font-size:.72rem;margin-bottom:.75rem">
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:12px;background:var(--success);border-radius:3px;display:inline-block"></span>Done</span>
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:12px;background:var(--student);border-radius:3px;display:inline-block"></span>Current</span>
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:12px;border:1.5px solid var(--border);border-radius:3px;display:inline-block"></span>Pending</span>
+          </div>
+          <div class="q-dot-grid" id="q-dot-grid"></div>
+          <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+            <div class="text-sm text-muted" style="margin-bottom:.4rem">Answered: <strong id="ans-count">0</strong>/<strong id="total-count">0</strong></div>
+            <div class="progress progress-sm"><div class="progress-bar progress-green" id="ans-prog" style="width:0%"></div></div>
+          </div>
+          <button class="btn btn-danger btn-full" style="margin-top:1rem" onclick="confirmSubmit()">✓ Submit Exam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Submitting overlay -->
+<div id="state-submitting" class="hidden" style="position:fixed;inset:0;background:rgba(255,255,255,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999">
+  <div style="font-size:3rem;margin-bottom:1rem;animation:spin .8s linear infinite">⚙️</div>
+  <h3>Submitting your exam...</h3>
+  <p class="text-muted mt-1">Please do not close this window.</p>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+if (!guard('student')) { /* handled */ }
+
+const params = new URLSearchParams(location.search);
+const examId = params.get('examId');
+if (!examId) { alert('Invalid exam link.'); location.href = '/pages/student/dashboard.html'; }
+
+let exam = null, questions = [], answers = {}, currentIdx = 0;
+let timerSecs = 0, timerInterval = null, tabCount = 0, startTime = null, running = false;
+
+// ── Load & Show Instructions ──────────────────────────────────────────────────
+async function loadExam() {
+  // Check already attempted
+  const check = await GET(`/student/exams/${examId}/check`);
+  if (check?.attempted) {
+    if (confirm('You already attempted this exam. View result?')) location.href = `/pages/student/result.html?id=${check.resultId}`;
+    else location.href = '/pages/student/dashboard.html';
+    return;
+  }
+
+  const res = await GET(`/student/exams/${examId}`);
+  hide('state-loading');
+
+  if (!res?.success || !res.exam) { alert('Exam not found or not available.'); location.href = '/pages/student/dashboard.html'; return; }
+
+  exam = res.exam;
+  el('exam-title').textContent = exam.title;
+  el('exam-sub').textContent   = `${exam.subject||'General'} · ${exam.duration} min · ${exam.totalMarks} marks`;
+  el('inst-title').textContent = exam.title;
+  el('inst-sub').textContent   = `${exam.subject||'General'} · ${exam.questionCount||0} Questions`;
+
+  html('inst-body', `
+    <div class="grid-2" style="margin-bottom:1rem">
+      <div style="background:var(--bg);padding:.85rem;border-radius:var(--radius-sm);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800">${exam.duration}</div>
+        <div class="text-sm text-muted">Minutes</div>
+      </div>
+      <div style="background:var(--bg);padding:.85rem;border-radius:var(--radius-sm);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800">${exam.questionCount||0}</div>
+        <div class="text-sm text-muted">Questions</div>
+      </div>
+      <div style="background:var(--bg);padding:.85rem;border-radius:var(--radius-sm);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800">${exam.totalMarks}</div>
+        <div class="text-sm text-muted">Total Marks</div>
+      </div>
+      <div style="background:var(--bg);padding:.85rem;border-radius:var(--radius-sm);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800">${exam.passingMarks||0}</div>
+        <div class="text-sm text-muted">Passing Marks</div>
+      </div>
+    </div>
+    <div class="alert alert-warning">
+      <strong>⚠️ Important Rules:</strong>
+      <ul style="list-style:disc;padding-left:1.25rem;margin-top:.4rem;line-height:2">
+        <li>Exam will <strong>auto-submit</strong> when time runs out.</li>
+        <li>Do <strong>not switch tabs</strong> or minimize the window.</li>
+        <li>You can attempt this exam <strong>only once</strong>.</li>
+        <li>Right-click and copy-paste are <strong>disabled</strong>.</li>
+        ${exam.settings?.randomizeQuestions ? '<li>Questions are <strong>randomized</strong>.</li>' : ''}
+        ${exam.settings?.negativeMarking ? `<li><strong>Negative marking</strong> is enabled.</li>` : ''}
+      </ul>
+    </div>
+    ${exam.instructions ? `<div style="margin-top:.75rem;padding:1rem;background:#f0f9ff;border-radius:var(--radius-sm);border-left:3px solid var(--student)"><strong>📌 Additional Instructions:</strong><br/><span class="text-sm">${exam.instructions}</span></div>` : ''}
+  `);
+
+  show('state-instructions');
+}
+
+async function beginExam() {
+  if (!el('agree').checked) { showToast('Please agree to the exam rules.','warning'); return; }
+  el('start-btn').disabled = true; el('start-btn').textContent = 'Loading questions...';
+
+  const res = await GET(`/student/exams/${examId}/questions`);
+  if (!res?.success || !res.questions?.length) { alert('No questions found for this exam.'); location.href='/pages/student/dashboard.html'; return; }
+
+  // Restore any auto-saved answers
+  try { const saved = localStorage.getItem(`oes_ans_${examId}`); if (saved) answers = JSON.parse(saved); } catch {}
+
+  questions = res.questions;
+  timerSecs = exam.duration * 60;
+  startTime = Date.now();
+  running   = true;
+
+  el('total-count').textContent = questions.length;
+  hide('state-instructions');
+  show('state-exam');
+
+  buildDotGrid();
+  renderQuestion(0);
+  startTimer();
+  setupAntiCheat();
+}
+
+// ── Timer ─────────────────────────────────────────────────────────────────────
+function startTimer() {
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timerSecs--;
+    updateTimer();
+    if (timerSecs <= 0) { clearInterval(timerInterval); doSubmit(true); }
+  }, 1000);
+}
+
+function updateTimer() {
+  const t  = el('timer');
+  t.textContent = fmtSecs(timerSecs);
+  t.className   = 'timer-pill';
+  if (timerSecs <= 60)     t.classList.add('danger');
+  else if (timerSecs <= 300) t.classList.add('warn');
+
+  const total = exam.duration * 60;
+  el('prog-fill').style.width = Math.round(((total - timerSecs) / total) * 100) + '%';
+}
+
+// ── Render Question ───────────────────────────────────────────────────────────
+function renderQuestion(idx) {
+  currentIdx = idx;
+  const q    = questions[idx];
+
+  let body = '';
+  if (q.questionType === 'mcq' || q.questionType === 'truefalse') {
+    body = q.options.map(opt => `
+      <div class="option-row ${answers[q._id] === opt.label ? 'selected' : ''}"
+           onclick="pickAnswer('${q._id}','${opt.label}',this)">
+        <input type="radio" name="q${idx}" value="${opt.label}" ${answers[q._id] === opt.label ? 'checked' : ''}/>
+        <span class="opt-label">${opt.label}.</span>
+        <span class="opt-text">${opt.text}</span>
+      </div>
+    `).join('');
+  } else if (q.questionType === 'fillblank') {
+    body = `
+      <div class="form-group">
+        <label class="form-label">Your Answer:</label>
+        <input type="text" class="form-control" id="fill-${q._id}" value="${answers[q._id]||''}"
+          oninput="answers['${q._id}']=this.value;autoSave();updateDots();updateAnsCount()" placeholder="Type your answer here..."/>
+      </div>
+    `;
+  } else {
+    body = `
+      <div class="form-group">
+        <label class="form-label">Your Answer:</label>
+        <textarea class="form-control" rows="6" id="desc-${q._id}"
+          oninput="answers['${q._id}']=this.value;autoSave();updateDots();updateAnsCount()"
+          placeholder="Write your answer in detail...">${answers[q._id]||''}</textarea>
+      </div>
+    `;
+  }
+
+  const diffColor = { easy:'var(--success)', medium:'var(--warning)', hard:'var(--danger)' };
+
+  html('q-card', `
+    <div class="q-label">Question ${idx+1} of ${questions.length}
+      <span style="margin-left:.5rem;background:${diffColor[q.difficulty||'medium']}22;color:${diffColor[q.difficulty||'medium']};padding:.1rem .4rem;border-radius:4px;font-size:.65rem">${q.difficulty||'medium'}</span>
+      <span style="float:right;font-weight:600;color:var(--dark-3)">${q.marks} mark${q.marks>1?'s':''}</span>
+    </div>
+    <div class="q-text">${idx+1}. ${q.questionText}</div>
+    ${body}
+  `);
+
+  el('prev-btn').disabled = idx === 0;
+  el('next-btn').textContent = idx === questions.length - 1 ? 'Review →' : 'Next →';
+  updateDots();
+  updateAnsCount();
+}
+
+function pickAnswer(qId, label, elem) {
+  answers[qId] = label;
+  $$('.option-row').forEach(o => o.classList.remove('selected'));
+  elem.classList.add('selected');
+  autoSave(); updateDots(); updateAnsCount();
+}
+
+function clearAns() {
+  delete answers[questions[currentIdx]._id];
+  autoSave();
+  renderQuestion(currentIdx);
+}
+
+function navigate(dir) {
+  const next = currentIdx + dir;
+  if (next < 0) return;
+  if (next >= questions.length) { confirmSubmit(); return; }
+  renderQuestion(next);
+}
+
+// ── Dot Grid ──────────────────────────────────────────────────────────────────
+function buildDotGrid() {
+  html('q-dot-grid', questions.map((q,i) => `
+    <div class="q-dot" id="dot-${i}" onclick="renderQuestion(${i})">${i+1}</div>
+  `).join(''));
+}
+
+function updateDots() {
+  questions.forEach((q,i) => {
+    const d = el(`dot-${i}`);
+    if (!d) return;
+    d.className = 'q-dot';
+    if (i === currentIdx) d.classList.add('current');
+    else if (answers[q._id] !== undefined && answers[q._id] !== '') d.classList.add('answered');
+  });
+}
+
+function updateAnsCount() {
+  const count = Object.values(answers).filter(v => v !== '').length;
+  el('ans-count').textContent = count;
+  el('ans-prog').style.width  = Math.round((count / questions.length) * 100) + '%';
+}
+
+function autoSave() { try { localStorage.setItem(`oes_ans_${examId}`, JSON.stringify(answers)); } catch {} }
+
+// ── Anti-Cheat ────────────────────────────────────────────────────────────────
+function setupAntiCheat() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && running) {
+      tabCount++;
+      show('tab-warn');
+      setTimeout(() => hide('tab-warn'), 4000);
+      if (tabCount >= 3) showToast(`⚠️ Warning: ${tabCount} tab switches detected!`, 'warning');
+      if (tabCount >= 8) { showToast('Too many tab switches. Auto-submitting.', 'error'); doSubmit(true); }
+    }
+  });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('copy',  e => e.preventDefault());
+  document.addEventListener('paste', e => e.preventDefault());
+  document.addEventListener('cut',   e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['c','v','x','a','p'].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────────
+function confirmSubmit() {
+  const answered   = Object.values(answers).filter(v => v !== '').length;
+  const unanswered = questions.length - answered;
+  const msg = unanswered > 0
+    ? `You have ${unanswered} unanswered question${unanswered>1?'s':''}.\n\nSubmit anyway?`
+    : 'Are you sure you want to submit the exam?';
+  if (confirm(msg)) doSubmit(false);
+}
+
+async function doSubmit(auto = false) {
+  if (!running) return;
+  running = false;
+  clearInterval(timerInterval);
+
+  show('state-submitting');
+  hide('state-exam');
+
+  const timeTaken = Math.round((Date.now() - startTime) / 1000);
+  const payload   = {
+    examId,
+    timeTaken,
+    tabSwitchCount: tabCount,
+    autoSubmitted:  auto,
+    answers: questions.map(q => ({ questionId: q._id, givenAnswer: answers[q._id] || '' }))
+  };
+
+  try {
+    const res = await POST('/student/submit', payload);
+    localStorage.removeItem(`oes_ans_${examId}`);
+
+    if (res?.success) {
+      location.href = `/pages/student/result.html?id=${res.result._id}`;
+    } else if (res?.status === 409 || res?.resultId) {
+      const id = res.resultId;
+      location.href = `/pages/student/result.html?id=${id}`;
+    } else {
+      alert('Submission failed: ' + (res?.message || 'Unknown error. Contact admin.'));
+      hide('state-submitting'); show('state-exam');
+      running = true; startTimer();
+    }
+  } catch (e) {
+    alert('Network error. Please try again.');
+    hide('state-submitting'); show('state-exam');
+    running = true; startTimer();
+  }
+}
+
+loadExam();
+</script>
+</body>
+</html>

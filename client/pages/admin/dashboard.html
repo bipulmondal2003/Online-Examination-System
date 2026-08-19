@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Admin Dashboard — OES</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>:root { --accent: var(--admin); }</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background:linear-gradient(135deg,#dc2626,#7f1d1d)">🛡️</div>
+      <div><div class="logo-text">ExamPortal</div><div class="logo-sub">Admin Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-section">User Management</div>
+      <div class="nav-item" data-page="teachers" onclick="goPage('teachers')"><span class="nav-icon">👨‍🏫</span>Teachers<span class="nav-badge hidden" id="nb-pending">0</span></div>
+      <div class="nav-item" data-page="students" onclick="goPage('students')"><span class="nav-icon">👨‍🎓</span>Students</div>
+      <div class="nav-section">Exam Control</div>
+      <div class="nav-item" data-page="exams" onclick="goPage('exams')"><span class="nav-icon">📋</span>All Exams</div>
+      <div class="nav-item" data-page="results" onclick="goPage('results')"><span class="nav-icon">📊</span>Results</div>
+      <div class="nav-section">System</div>
+      <div class="nav-item" data-page="activity" onclick="goPage('activity')"><span class="nav-icon">📜</span>Activity Log</div>
+      
+      
+      
+      
+      <!-- <div class="nav-item" data-page="profile" onclick="goPage('profile')"><span class="nav-icon">⚙️</span>Profile</div> -->
+      <div class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span>Logout</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" style="background:linear-gradient(135deg,#dc2626,#7f1d1d)" id="av">A</div>
+        <div><div class="user-card-name" id="un">Admin</div><div class="user-card-role">Administrator</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay hidden" id="overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="flex-c g-2">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="ptitle">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-admin btn-sm" id="topbar-cta" onclick="openModal('create-user-modal')">+ Add User</button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- ═══ DASHBOARD ═══════════════════════════════════════════════════════ -->
+      <div id="page-dashboard">
+        <div class="grid-4 mb-3" id="stat-row"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">⏳ Pending Teacher Approvals</span><button class="btn btn-ghost btn-sm" onclick="goPage('teachers')">View All</button></div>
+            <div id="pending-list"><div class="spinner"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📜 Recent Activity</span><button class="btn btn-ghost btn-sm" onclick="goPage('activity')">View All</button></div>
+            <div id="activity-widget"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="grid-2 mt-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📋 Recent Exams</span><button class="btn btn-ghost btn-sm" onclick="goPage('exams')">View All</button></div>
+            <div id="exam-widget"><div class="spinner"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🏆 Top Performers</span></div>
+            <div id="top-widget"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TEACHERS ════════════════════════════════════════════════════════ -->
+      <div id="page-teachers" class="hidden">
+        <div class="page-header">
+          <div><h2>Teachers</h2><p>Manage teacher registrations and accounts</p></div>
+          <div class="flex-c g-2">
+            <div class="search-box">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input type="text" placeholder="Search teachers..." oninput="filterTeachers(this.value)" />
+            </div>
+            <select class="form-control" style="width:auto" id="teacher-status-filter" onchange="loadTeachers()">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Teacher</th><th>Subject</th><th>Qualification</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="teachers-tbody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ═══ STUDENTS ════════════════════════════════════════════════════════ -->
+      <div id="page-students" class="hidden">
+        <div class="page-header">
+          <div><h2>Students</h2><p>View and manage all student accounts</p></div>
+          <div class="search-box">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search students..." oninput="filterStudents(this.value)" />
+          </div>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Student</th><th>Roll No.</th><th>Department</th><th>Batch</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="students-tbody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ═══ EXAMS ════════════════════════════════════════════════════════════ -->
+      <div id="page-exams" class="hidden">
+        <div class="page-header">
+          <div><h2>All Exams</h2><p>Monitor and control all exams in the system</p></div>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Exam</th><th>Teacher</th><th>Questions</th><th>Attempts</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody id="exams-tbody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ═══ RESULTS ══════════════════════════════════════════════════════════ -->
+      <div id="page-results" class="hidden">
+        <div class="page-header">
+          <div><h2>All Results</h2></div>
+          <select class="form-control" style="width:240px" id="result-exam-filter" onchange="loadResults()">
+            <option value="">All Exams</option>
+          </select>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>%</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="results-tbody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ═══ ACTIVITY ═════════════════════════════════════════════════════════ -->
+      <div id="page-activity" class="hidden">
+        <div class="page-header"><div><h2>Activity Log</h2><p>System-wide action history</p></div></div>
+        <div class="card" id="activity-list"><div class="spinner"></div></div>
+      </div>
+
+      <!-- ═══ PROFILE ══════════════════════════════════════════════════════════ -->
+      <div id="page-profile" class="hidden">
+        <div class="page-header"><div><h2>My Profile</h2></div></div>
+        <div class="card" style="max-width:540px" id="profile-card"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ── Create User Modal ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="create-user-modal">
+  <div class="modal">
+    <div class="modal-header"><h3>Add New User</h3><button class="modal-close" onclick="closeModal('create-user-modal')">×</button></div>
+    <div class="modal-body">
+      <div id="cu-alert"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="cu-name" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="cu-email" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Password</label><input type="password" id="cu-pwd" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Role</label>
+          <select id="cu-role" class="form-control">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('create-user-modal')">Cancel</button>
+      <button class="btn btn-admin" onclick="createUser()">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Reject Modal ──────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal">
+    <div class="modal-header"><h3>Reject Teacher</h3><button class="modal-close" onclick="closeModal('reject-modal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Reason for rejection</label><textarea id="reject-reason" class="form-control" rows="3" placeholder="Please provide a reason..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reject-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmReject()">Reject</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+if (!guard('admin')) { /* handled */ }
+const user = Auth.user();
+el('av').textContent = initials(user?.name);
+el('un').textContent = user?.name || 'Admin';
+
+let allTeachers = [], allStudents = [], allExams = [], allResults = [];
+let rejectTargetId = null;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadDashboard(), loadTeachers(), loadStudents(), loadExams()]);
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const res = await GET('/admin/dashboard');
+  if (!res?.success) return;
+  const s = res.stats;
+
+  html('stat-row', `
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.totalUsers}</div><div class="stat-label">Total Users</div></div><div class="stat-icon" style="background:#fee2e2">👥</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.totalExams}</div><div class="stat-label">Total Exams</div></div><div class="stat-icon" style="background:#ede9fe">📋</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value">${s.activeExams}</div><div class="stat-label">Active Exams</div></div><div class="stat-icon" style="background:#d1fae5">✅</div></div></div>
+    <div class="stat-card"><div class="stat-top"><div><div class="stat-value text-warning">${s.pendingTeachers}</div><div class="stat-label">Pending Approvals</div></div><div class="stat-icon" style="background:#fef3c7">⏳</div></div></div>
+  `);
+
+  if (s.pendingTeachers > 0) { show('nb-pending'); el('nb-pending').textContent = s.pendingTeachers; }
+
+  // Pending widget
+  const pending = (await GET('/admin/users?role=teacher&status=pending'))?.users || [];
+  if (!pending.length) { html('pending-list', `<div class="empty-state" style="padding:1.5rem"><div class="empty-icon">✅</div><p>No pending approvals</p></div>`); }
+  else html('pending-list', pending.map(t => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.65rem 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:600;font-size:.875rem">${t.name}</div>
+        <div style="font-size:.75rem;color:var(--gray)">${t.email} · ${t.teacherProfile?.subject||''}</div>
+      </div>
+      <div class="flex-c g-1">
+        <button class="btn btn-success btn-sm" onclick="approveTeacher('${t._id}','${t.name}')">✓ Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="openReject('${t._id}')">✗ Reject</button>
+      </div>
+    </div>
+  `).join(''));
+
+  // Activity widget
+  const logs = res.recentActivity || [];
+  html('activity-widget', logs.length ? logs.slice(0,6).map(l => `
+    <div class="log-item">
+      <div class="log-dot ${l.userRole}"></div>
+      <div style="flex:1"><div class="log-action">${l.action}</div><div class="log-detail">${l.details||''} — ${l.userName||'System'}</div></div>
+      <div class="log-time">${timeAgo(l.createdAt)}</div>
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1rem"><p>No activity yet</p></div>`);
+
+  // Exam widget
+  const exams = (await GET('/admin/exams'))?.exams?.slice(0,4) || [];
+  html('exam-widget', exams.length ? exams.map(e => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-weight:600;font-size:.85rem">${e.title}</div><div style="font-size:.75rem;color:var(--gray)">${e.createdBy?.name||''} · ${e.questionCount||0} Qs</div></div>
+      ${statusBadge(e.status)}
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1rem"><p>No exams yet</p></div>`);
+
+  // Top performers
+  const results = (await GET('/admin/results'))?.results?.slice(0,5) || [];
+  html('top-widget', results.length ? results.map((r,i) => `
+    <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:1.1rem">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</div>
+      <div style="flex:1"><div style="font-weight:600;font-size:.85rem">${r.userId?.name||'—'}</div><div style="font-size:.75rem;color:var(--gray)">${r.examId?.title||''}</div></div>
+      <div style="font-weight:700">${r.percentage}%</div>
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:1rem"><p>No results yet</p></div>`);
+}
+
+// ── Teachers ──────────────────────────────────────────────────────────────────
+async function loadTeachers() {
+  const statusFilter = el('teacher-status-filter')?.value || '';
+  const url = `/admin/users?role=teacher${statusFilter ? '&status=' + statusFilter : ''}`;
+  const res  = await GET(url);
+  if (!res?.success) return;
+  allTeachers = res.users;
+  renderTeachers(allTeachers);
+}
+
+function renderTeachers(list) {
+  const tbody = el('teachers-tbody');
+  if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:2rem;color:var(--gray)">No teachers found.</td></tr>`; return; }
+  tbody.innerHTML = list.map(t => `
+    <tr>
+      <td><div style="font-weight:600">${t.name}</div><div class="text-sm text-muted">${t.email}</div></td>
+      <td>${t.teacherProfile?.subject || '—'}</td>
+      <td>${t.teacherProfile?.qualification || '—'}</td>
+      <td class="text-sm text-muted">${fmtDate(t.createdAt)}</td>
+      <td>
+        <span class="badge badge-${t.status==='approved'?'success':t.status==='pending'?'warning':'danger'}">${t.status}</span>
+        ${!t.isActive ? '<span class="badge badge-gray" style="margin-left:.3rem">Inactive</span>' : ''}
+      </td>
+      <td>
+        <div class="flex-c g-1">
+          ${t.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="approveTeacher('${t._id}','${t.name}')">✓</button><button class="btn btn-danger btn-sm" onclick="openReject('${t._id}')">✗</button>` : ''}
+          <button class="btn btn-ghost btn-sm" onclick="toggleUser('${t._id}',this)">${t.isActive?'Disable':'Enable'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser('${t._id}','${t.name}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterTeachers(q) { renderTeachers(allTeachers.filter(t => t.name.toLowerCase().includes(q.toLowerCase()) || t.email.toLowerCase().includes(q.toLowerCase()))); }
+
+async function approveTeacher(id, name) {
+  if (!confirm(`Approve teacher "${name}"?`)) return;
+  const res = await POST(`/admin/users/${id}/approve`, {});
+  if (res?.success) { showToast(res.message, 'success'); loadTeachers(); loadDashboard(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+
+function openReject(id) { rejectTargetId = id; setVal('reject-reason', ''); openModal('reject-modal'); }
+async function confirmReject() {
+  const reason = val('reject-reason');
+  if (!reason) return showToast('Please provide a reason.', 'error');
+  const res = await POST(`/admin/users/${rejectTargetId}/reject`, { reason });
+  if (res?.success) { showToast(res.message, 'success'); closeModal('reject-modal'); loadTeachers(); loadDashboard(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+
+// ── Students ──────────────────────────────────────────────────────────────────
+async function loadStudents() {
+  const res = await GET('/admin/users?role=student');
+  if (!res?.success) return;
+  allStudents = res.users;
+  renderStudents(allStudents);
+}
+
+function renderStudents(list) {
+  const tbody = el('students-tbody');
+  if (!list.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:2rem;color:var(--gray)">No students found.</td></tr>`; return; }
+  tbody.innerHTML = list.map(s => `
+    <tr>
+      <td><div style="font-weight:600">${s.name}</div><div class="text-sm text-muted">${s.email}</div></td>
+      <td>${s.studentProfile?.rollNumber || '—'}</td>
+      <td>${s.studentProfile?.department || '—'}</td>
+      <td>${s.studentProfile?.batch || '—'}</td>
+      <td class="text-sm text-muted">${fmtDate(s.createdAt)}</td>
+      <td><span class="badge badge-${s.isActive?'success':'danger'}">${s.isActive?'Active':'Inactive'}</span></td>
+      <td>
+        <div class="flex-c g-1">
+          <button class="btn btn-ghost btn-sm" onclick="toggleUser('${s._id}',this)">${s.isActive?'Disable':'Enable'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser('${s._id}','${s.name}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+function filterStudents(q) { renderStudents(allStudents.filter(s => s.name.toLowerCase().includes(q.toLowerCase()) || s.email.toLowerCase().includes(q.toLowerCase()))); }
+
+// ── Exams ─────────────────────────────────────────────────────────────────────
+async function loadExams() {
+  const res = await GET('/admin/exams');
+  if (!res?.success) return;
+  allExams = res.exams;
+
+  // Populate result filter
+  const filter = el('result-exam-filter');
+  if (filter) filter.innerHTML = `<option value="">All Exams</option>` + allExams.map(e => `<option value="${e._id}">${e.title}</option>`).join('');
+
+  const tbody = el('exams-tbody');
+  if (!allExams.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:2rem;color:var(--gray)">No exams yet.</td></tr>`; return; }
+  tbody.innerHTML = allExams.map(e => `
+    <tr>
+      <td><div style="font-weight:600">${e.title}</div><div class="text-sm text-muted">${e.subject||''}</div></td>
+      <td class="text-sm">${e.createdBy?.name||'—'}</td>
+      <td>${e.questionCount||0}</td>
+      <td>${e.attemptCount||0}</td>
+      <td>${statusBadge(e.status)}</td>
+      <td class="text-sm text-muted">${fmtDate(e.createdAt)}</td>
+      <td>
+        <div class="flex-c g-1">
+          <select class="form-control" style="width:100px;font-size:.75rem;padding:.25rem .4rem" onchange="changeExamStatus('${e._id}',this.value)">
+            <option value="">Set Status</option>
+            <option value="draft">Draft</option>
+            <option value="published">Publish</option>
+            <option value="active">Active</option>
+            <option value="closed">Close</option>
+          </select>
+          <button class="btn btn-danger btn-sm" onclick="adminDeleteExam('${e._id}','${e.title}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function changeExamStatus(id, status) {
+  if (!status) return;
+  const res = await PATCH(`/admin/exams/${id}/status`, { status });
+  if (res?.success) { showToast(res.message, 'success'); loadExams(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+
+async function adminDeleteExam(id, title) {
+  if (!confirm(`Delete exam "${title}"? This removes all questions and results.`)) return;
+  const res = await DELETE(`/admin/exams/${id}`);
+  if (res?.success) { showToast('Exam deleted.', 'success'); loadExams(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+async function loadResults() {
+  const examId = el('result-exam-filter')?.value || '';
+  const res    = await GET(`/admin/results${examId ? '?examId=' + examId : ''}`);
+  if (!res?.success) return;
+  allResults = res.results;
+  const tbody = el('results-tbody');
+  if (!allResults.length) { tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:2rem;color:var(--gray)">No results.</td></tr>`; return; }
+  tbody.innerHTML = allResults.map(r => `
+    <tr>
+      <td><div style="font-weight:600">${r.userId?.name||'—'}</div><div class="text-sm text-muted">${r.userId?.studentProfile?.rollNumber||r.userId?.email||''}</div></td>
+      <td class="text-sm">${r.examId?.title||'—'}</td>
+      <td><strong>${r.score}</strong>/${r.totalMarks}</td>
+      <td>
+        <div class="flex-c g-1"><div class="progress progress-sm" style="width:60px"><div class="progress-bar ${r.percentage>=50?'progress-green':'progress-red'}" style="width:${r.percentage}%"></div></div>${r.percentage}%</div>
+      </td>
+      <td>${passBadge(r.isPassed)}</td>
+      <td class="text-sm text-muted">${fmtDate(r.submittedAt)}</td>
+      <td><a href="/pages/student/result.html?id=${r._id}&admin=1" class="btn btn-ghost btn-sm" target="_blank">View</a></td>
+    </tr>
+  `).join('');
+}
+
+// ── Activity Log ──────────────────────────────────────────────────────────────
+async function loadActivity() {
+  const res = await GET('/admin/activity');
+  if (!res?.success) return;
+  const wrapper = el('activity-list');
+  if (!res.logs.length) { empty('activity-list', '📜', 'No activity yet'); return; }
+  wrapper.innerHTML = res.logs.map(l => `
+    <div class="log-item">
+      <div class="log-dot ${l.userRole||''}"></div>
+      <div style="flex:1">
+        <div class="log-action">${l.action} ${roleBadge(l.userRole||'system')}</div>
+        <div class="log-detail">${l.details||''} — <strong>${l.userName||'System'}</strong></div>
+      </div>
+      <div class="log-time">${fmtDate(l.createdAt)}</div>
+    </div>
+  `).join('');
+}
+
+// ── Shared User Actions ───────────────────────────────────────────────────────
+async function toggleUser(id, btn) {
+  const res = await PATCH(`/admin/users/${id}/toggle`, {});
+  if (res?.success) { showToast(res.message, 'success'); loadTeachers(); loadStudents(); loadDashboard(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+async function deleteUser(id, name) {
+  if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+  const res = await DELETE(`/admin/users/${id}`);
+  if (res?.success) { showToast('User deleted.', 'success'); loadTeachers(); loadStudents(); }
+  else showToast(res?.message || 'Failed', 'error');
+}
+async function createUser() {
+  const res = await POST('/admin/users', { name: val('cu-name'), email: val('cu-email'), password: val('cu-pwd'), role: val('cu-role') });
+  if (res?.success) { showToast('User created!', 'success'); closeModal('create-user-modal'); loadTeachers(); loadStudents(); }
+  else html('cu-alert', `<div class="alert alert-danger">${res?.message||'Failed'}</div>`);
+}
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+function loadProfile() {
+  const u = Auth.user();
+  html('profile-card', `
+    <div class="text-center mb-3">
+      <div class="avatar avatar-xl" style="background:linear-gradient(135deg,#dc2626,#7f1d1d);margin:0 auto 1rem">${initials(u.name)}</div>
+      <h3>${u.name}</h3><p>${u.email}</p>
+    </div>
+    <div class="form-group"><label class="form-label">Role</label><input class="form-control" value="Administrator" readonly /></div>
+    <hr style="border-color:var(--border);margin:1rem 0"/>
+    <h4 class="mb-2">Change Password</h4>
+    <div id="pwd-alert"></div>
+    <div class="form-group"><label class="form-label">Current Password</label><input type="password" id="cpwd" class="form-control"/></div>
+    <div class="form-group"><label class="form-label">New Password</label><input type="password" id="npwd" class="form-control"/></div>
+    <button class="btn btn-admin" onclick="changePwd()">Update Password</button>
+  `);
+}
+async function changePwd() {
+  const res = await PUT('/auth/change-password', { currentPassword: val('cpwd'), newPassword: val('npwd') });
+  html('pwd-alert', `<div class="alert alert-${res?.success?'success':'danger'}">${res?.message}</div>`);
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const PAGES = ['dashboard','teachers','students','exams','results','activity','profile'];
+const TITLES = { dashboard:'Dashboard',teachers:'Teachers',students:'Students',exams:'All Exams',results:'Results',activity:'Activity Log',profile:'Profile' };
+
+function goPage(name) {
+  PAGES.forEach(p => { const e = el(`page-${p}`); if(e) e.classList.toggle('hidden', p !== name); });
+  el('ptitle').textContent = TITLES[name] || name;
+  $$('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  if (name === 'results') loadResults();
+  if (name === 'activity') loadActivity();
+  if (name === 'profile') loadProfile();
+  el('sidebar')?.classList.remove('open');
+  el('overlay')?.classList.add('hidden');
+}
+
+function toggleSidebar() {
+  el('sidebar').classList.toggle('open');
+  el('overlay').classList.toggle('hidden');
+}
+
+init();
+</script>
+</body>
+</html>

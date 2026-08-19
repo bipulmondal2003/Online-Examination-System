@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Exam Result — OES</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    body { background: #f1f5f9; }
+    @media print { .no-print { display:none!important; } body { background: white; } }
+  </style>
+</head>
+<body>
+<div style="max-width:900px;margin:0 auto;padding:1.5rem">
+  <div class="flex-cb mb-3 no-print">
+    <a href="/pages/student/dashboard.html" class="btn btn-ghost btn-sm">← Dashboard</a>
+    <div class="flex-c g-2">
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print</button>
+      <a href="/pages/student/dashboard.html" class="btn btn-student btn-sm" onclick="goResults(event)">📊 All Results</a>
+    </div>
+  </div>
+
+  <div id="content">
+    <div class="loading-state"><div class="spinner"></div><p>Loading your result...</p></div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+if (!guard()) { /* handled */ }
+
+const params   = new URLSearchParams(location.search);
+const resultId = params.get('id');
+const isAdmin  = params.get('admin') === '1';
+
+if (!resultId) { alert('Invalid result.'); history.back(); }
+
+function goResults(e) {
+  e.preventDefault();
+  const u = Auth.user();
+  if (u?.role === 'admin')   location.href = '/pages/admin/dashboard.html';
+  else if (u?.role === 'teacher') location.href = '/pages/teacher/dashboard.html';
+  else location.href = '/pages/student/dashboard.html';
+}
+
+async function load() {
+  const endpoint = Auth.isStudent() ? `/student/results/${resultId}` : `/student/results/${resultId}`;
+  const res = await GET(endpoint);
+
+  if (!res?.success) {
+    html('content', `<div class="alert alert-danger">Result not found or access denied. <a href="/pages/student/dashboard.html">Go back</a></div>`);
+    return;
+  }
+
+  const r   = res.result;
+  const pct = r.percentage;
+  const pass = r.isPassed;
+
+  // Breakdown counts
+  const correct = r.answers.filter(a => a.isCorrect).length;
+  const wrong   = r.answers.filter(a => !a.isCorrect && a.givenAnswer && a.questionType !== 'descriptive').length;
+  const skipped = r.answers.filter(a => !a.givenAnswer).length;
+  const desc    = r.answers.filter(a => a.questionType === 'descriptive').length;
+
+  html('content', `
+    <!-- Hero -->
+    <div class="score-hero ${pass?'pass':'fail'} mb-3">
+      <div class="score-ring ${pass?'pass':'fail'}">
+        <div style="font-size:1.65rem;font-weight:800">${pct}%</div>
+        <div style="font-size:.65rem;opacity:.8">SCORE</div>
+      </div>
+      <h2 style="font-size:1.6rem;color:${pass?'var(--success)':'var(--danger)'};margin-bottom:.35rem">
+        ${pass ? '🏆 Congratulations! You Passed!' : '😔 Better Luck Next Time!'}
+      </h2>
+      <p style="color:var(--dark-3);margin-bottom:.2rem;font-weight:500">${r.examId?.title||'Exam'}</p>
+      <p class="text-sm" style="color:var(--gray)">${r.examId?.subject||''}</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid-4 mb-3">
+      <div class="stat-card text-center">
+        <div class="stat-value">${r.score}</div>
+        <div class="stat-label">Score</div>
+        <div class="text-sm text-muted">out of ${r.totalMarks}</div>
+      </div>
+      <div class="stat-card text-center">
+        <div class="stat-value">${r.rank ? '#'+r.rank : '—'}</div>
+        <div class="stat-label">Your Rank</div>
+      </div>
+      <div class="stat-card text-center">
+        <div class="stat-value">${fmtSecs(r.timeTaken)}</div>
+        <div class="stat-label">Time Taken</div>
+      </div>
+      <div class="stat-card text-center">
+        <div class="stat-value">${correct}</div>
+        <div class="stat-label">Correct</div>
+        <div class="text-sm text-muted">${wrong} wrong · ${skipped} skipped</div>
+      </div>
+    </div>
+
+    <!-- Performance bar chart -->
+    <div class="card mb-3">
+      <div class="card-header"><span class="card-title">📊 Performance Breakdown</span>
+        ${r.evaluationStatus !== 'complete' ? '<span class="badge badge-warning">⏳ Teacher evaluation pending</span>' : ''}
+      </div>
+      <div class="grid-2">
+        <div>
+          ${bar('Correct',    correct,             r.answers.length, 'var(--success)')}
+          ${bar('Wrong',      wrong,               r.answers.length, 'var(--danger)')}
+          ${bar('Skipped',    skipped,             r.answers.length, 'var(--warning)')}
+          ${desc > 0 ? bar('Descriptive', desc, r.answers.length, 'var(--info)') : ''}
+        </div>
+        <div>
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:1rem">
+            <div style="font-weight:700;margin-bottom:.75rem">Result Summary</div>
+            <div class="flex-cb" style="margin-bottom:.5rem"><span class="text-sm">Status</span><span style="font-weight:700;color:${pass?'var(--success)':'var(--danger)'}">${pass?'✅ PASSED':'❌ FAILED'}</span></div>
+            <div class="flex-cb" style="margin-bottom:.5rem"><span class="text-sm">Passing Marks</span><span style="font-weight:700">${r.examId?.passingMarks||0}</span></div>
+            <div class="flex-cb" style="margin-bottom:.5rem"><span class="text-sm">Your Score</span><span style="font-weight:700">${r.score}/${r.totalMarks}</span></div>
+            ${r.tabSwitchCount > 0 ? `<div class="alert alert-warning" style="margin-top:.75rem;font-size:.78rem;padding:.5rem .75rem">⚠️ ${r.tabSwitchCount} tab switch${r.tabSwitchCount>1?'es':''} detected</div>` : ''}
+            ${r.autoSubmitted ? `<div class="alert alert-info" style="margin-top:.75rem;font-size:.78rem;padding:.5rem .75rem">⏱️ Auto-submitted when time expired</div>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Answer Review -->
+    ${r.examId?.settings?.allowReview !== false ? `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📝 Answer Review (${r.answers.length} Questions)</span>
+        <div class="flex-c g-1">
+          <span class="badge badge-success">${correct} ✓</span>
+          <span class="badge badge-danger">${wrong} ✗</span>
+          <span class="badge badge-warning">${skipped} —</span>
+        </div>
+      </div>
+      ${r.answers.map((a, i) => renderAnswer(a, i)).join('')}
+    </div>` : `<div class="card text-center" style="padding:2rem"><p>Answer review is disabled for this exam.</p></div>`}
+
+    <!-- Actions -->
+    <div class="flex-cc g-2 mt-3 no-print">
+      <a href="/pages/student/dashboard.html" class="btn btn-student btn-lg">Go to Dashboard</a>
+      <button class="btn btn-ghost" onclick="window.print()">🖨️ Print Result</button>
+    </div>
+  `);
+}
+
+function bar(label, count, total, color) {
+  const pct = total ? Math.round((count / total) * 100) : 0;
+  return `
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.65rem">
+      <div style="width:90px;font-size:.8rem;color:var(--gray);text-align:right">${label}</div>
+      <div class="progress progress-sm" style="flex:1"><div class="progress-bar" style="width:${pct}%;background:${color}"></div></div>
+      <div style="width:28px;font-size:.8rem;font-weight:700;color:var(--dark)">${count}</div>
+    </div>
+  `;
+}
+
+function renderAnswer(a, i) {
+  let cls = 'skipped', icon = '⏭️ Skipped';
+  if (a.questionType === 'descriptive') { cls = 'pending'; icon = a.givenAnswer ? '✏️ Pending Eval' : '⏭️ Skipped'; }
+  else if (a.givenAnswer && a.isCorrect)  { cls = 'correct'; icon = '✅ Correct'; }
+  else if (a.givenAnswer && !a.isCorrect) { cls = 'wrong';   icon = '❌ Wrong'; }
+
+  const optsHtml = (a.options||[]).map(opt => {
+    let bg = '', bdr = 'var(--border)', txt = '';
+    if (opt.label === a.correctAnswer)               { bg = '#d1fae522'; bdr = 'var(--success)'; txt = ' <strong style="color:var(--success)">✓ Correct</strong>'; }
+    if (opt.label === a.givenAnswer && !a.isCorrect) { bg = '#fee2e222'; bdr = 'var(--danger)';  txt = ' <strong style="color:var(--danger)">✗ Your Answer</strong>'; }
+    return `<div style="font-size:.82rem;padding:.3rem .6rem;border-radius:4px;margin:.2rem 0;background:${bg||'var(--bg)'};border:1px solid ${bdr}"><strong>${opt.label}.</strong> ${opt.text}${txt}</div>`;
+  }).join('');
+
+  const descHtml = a.questionType === 'descriptive' ? `
+    <div style="margin-top:.6rem">
+      <div class="text-sm fw-700" style="color:var(--gray);margin-bottom:.3rem">Your Answer:</div>
+      <div style="background:var(--bg);padding:.75rem;border-radius:var(--radius-sm);font-size:.875rem;white-space:pre-wrap">${a.givenAnswer || '<em style="color:var(--gray-light)">Not answered</em>'}</div>
+      ${a.teacherComment ? `<div style="margin-top:.5rem;padding:.5rem .75rem;background:#f0fdf4;border-radius:4px;font-size:.8rem;color:#166534"><strong>💬 Teacher Comment:</strong> ${a.teacherComment}</div>` : ''}
+      ${a.needsEvaluation ? '<div class="text-sm" style="color:var(--warning);margin-top:.4rem">⏳ Awaiting teacher evaluation</div>' : ''}
+    </div>
+  ` : '';
+
+  const fillHtml = a.questionType === 'fillblank' ? `
+    <div style="margin-top:.6rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+      <div><div class="text-sm fw-700 text-muted">Your Answer:</div><div style="background:var(--bg);padding:.5rem .75rem;border-radius:4px;font-size:.875rem">${a.givenAnswer||'<em style="color:var(--gray-light)">Not answered</em>'}</div></div>
+      <div><div class="text-sm fw-700 text-muted">Correct Answer:</div><div style="background:#d1fae5;padding:.5rem .75rem;border-radius:4px;font-size:.875rem;color:#065f46">${a.correctAnswer}</div></div>
+    </div>
+  ` : '';
+
+  return `
+    <div class="ans-item ${cls}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div style="font-weight:600;font-size:.9rem;flex:1">${i+1}. ${a.questionText||'Question'}</div>
+        <div class="flex-c g-1 no-print" style="flex-shrink:0">
+          <span class="text-sm text-muted">${a.marksAwarded}/${a.maxMarks}m</span>
+          <span style="font-size:.8rem;font-weight:600">${icon}</span>
+        </div>
+      </div>
+      ${optsHtml}
+      ${descHtml}
+      ${fillHtml}
+      ${a.explanation ? `<div style="margin-top:.6rem;padding:.5rem .75rem;background:#eff6ff;border-radius:4px;font-size:.8rem;color:#1e40af;border-left:3px solid var(--student)"><strong>💡 Explanation:</strong> ${a.explanation}</div>` : ''}
+    </div>
+  `;
+}
+
+load();
+</script>
+</body>
+</html>
